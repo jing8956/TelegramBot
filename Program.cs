@@ -100,7 +100,7 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
     {
         if (message.Sticker is not null)
         {
-            await bot.SendDocument(message.Chat.Id, message.Sticker,
+            await bot.SendDocument(message.Chat.Id, message.Sticker.FileId,
                 replyParameters: new ReplyParameters() { MessageId = message.Id });
         }
     }
