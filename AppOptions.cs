@@ -1,0 +1,16 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Options;
+
+namespace TelegramBot;
+
+[OptionsValidator]
+internal partial class AppOptions : IValidateOptions<AppOptions>
+{
+    [Required(AllowEmptyStrings = false)]
+    public required string BotToken { get; set; }
+
+    [Required(AllowEmptyStrings = false)]
+    public required string BotWebhookAuthority { get; set; }
+
+    public bool DeleteWebhookOnShutdown { get; set; }
+}
