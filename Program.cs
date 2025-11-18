@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
@@ -7,6 +8,17 @@ using TelegramBot;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 var builder = WebApplication.CreateSlimBuilder(args);
+
+if (!builder.Environment.IsDevelopment())
+{
+    var redisConnectionString = builder.Configuration.GetConnectionString("redis");
+    if (redisConnectionString is not null)
+    {
+        var redis = StackExchange.Redis.ConnectionMultiplexer.Connect(redisConnectionString);
+        builder.Services.AddDataProtection().SetApplicationName("TelegramBot")
+            .PersistKeysToStackExchangeRedis(redis);
+    }
+}
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
