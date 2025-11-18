@@ -41,7 +41,7 @@ builder.Services.AddHostedService<AppHostedService>();
 builder.Services.AddAuthentication()
    .AddScheme<HeaderAuthenticationSchemeOptions, HeaderAuthenticationHandler>("Telegram", static options =>
    {
-       options.Header = "X-Telegram-Bot-Secret-Token";
+       options.Header = "X-Telegram-Bot-Api-Secret-Token";
        options.Value = Environment.GetEnvironmentVariable(nameof(AppOptions.BotWebhookSecretToken))!;
    });
 builder.Services.AddAuthorization();
