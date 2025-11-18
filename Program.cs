@@ -106,7 +106,8 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
             file.Position = 0;
             var fileName = Path.GetFileName(fileInfo.FilePath);
             var inputFile = InputFile.FromStream(file, fileName);
-            await bot.SendDocument(message.Chat.Id, file,
+            await bot.SendDocument(message.Chat.Id, inputFile,
+                disableContentTypeDetection: true,
                 replyParameters: new ReplyParameters() { MessageId = message.Id });
         }
     }
