@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
+using Telegram.Bot.Types.Enums;
 
 namespace TelegramBot;
 
@@ -20,8 +21,10 @@ internal class AppHostedService : IHostedService
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         var authority = _options.Value.BotWebhookAuthority;
+        var secretToken = _options.Value.BotWebhookSecretToken;
+
         var webhookUrl = $"https://{authority}/bot";
-        await _client.SetWebhook(webhookUrl, cancellationToken: cancellationToken);
+        await _client.SetWebhook(webhookUrl, secretToken: secretToken, cancellationToken: cancellationToken);
 
         if (_logger.IsEnabled(LogLevel.Information))
         {

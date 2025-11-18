@@ -12,5 +12,8 @@ internal partial class AppOptions : IValidateOptions<AppOptions>
     [Required(AllowEmptyStrings = false)]
     public required string BotWebhookAuthority { get; set; }
 
+    [Required(AllowEmptyStrings = false)]
+    public required string BotWebhookSecretToken { get; set; }
+
     public bool DeleteWebhookOnShutdown { get; set; }
 }

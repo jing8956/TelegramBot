@@ -1,3 +1,8 @@
+using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -32,12 +37,27 @@ app.MapPost("/bot", OnUpdate);
 
 app.Run();
 
-async static void OnUpdate(
+static bool SecureEquals(string a, string b)
+{
+    if (a.Length != b.Length) return false;
+    var aBytes = MemoryMarshal.AsBytes(a.AsSpan());
+    var bBytes = MemoryMarshal.AsBytes(b.AsSpan());
+    return CryptographicOperations.FixedTimeEquals(aBytes, bBytes);
+}
+
+async static ValueTask<IResult> OnUpdate(
     [FromServices] TelegramBotClient bot,
+    [FromServices] IOptions<AppOptions> options,
     [FromServices] ILogger<App> logger,
+    [FromHeader(Name = "X-Telegram-Bot-Secret-Token")] string secretToken,
     [FromBody] Update update,
     CancellationToken cancellationToken = default)
 {
+    if (!SecureEquals(secretToken, options.Value.BotWebhookSecretToken))
+    {
+        return Results.Unauthorized();
+    }
+
     if (logger.IsEnabled(LogLevel.Debug))
     {
         var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(Update));
@@ -45,13 +65,13 @@ async static void OnUpdate(
         logger.LogDebug("Recive: '{Json}'.", updateJson);
     }
 
-    if (update.Message is null) return;
-    if (update.Message.Text is null) return;
+    if (update.Message is null) return Results.Ok();
+    if (update.Message.Text is null) return Results.Ok();
     var message = update.Message;
 
     if (message.Chat.Username == "kancollekure")
     {
-        if (message.ReplyToMessage != null) return;
+        if (message.ReplyToMessage != null) return Results.Ok();
 
         var chatId = message.Chat.Id;
         var fromUserId = message.From!.Id!;
@@ -72,4 +92,6 @@ async static void OnUpdate(
             await bot.DeleteMessage(chatId, notify.Id, cancellationToken);
         }
     }
+
+    return Results.Ok();
 }
