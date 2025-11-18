@@ -32,7 +32,7 @@ builder.Services.AddAuthentication()
        options.Header = "X-Telegram-Bot-Secret-Token";
        options.Value = Environment.GetEnvironmentVariable(nameof(AppOptions.BotWebhookSecretToken))!;
    });
-builder.Services.AddSingleton<HeaderAuthenticationHandler>();
+builder.Services.AddScoped<HeaderAuthenticationHandler>();
 
 var app = builder.Build();
 
@@ -47,8 +47,7 @@ app.Run();
 async static ValueTask<IResult> OnUpdate(
     [FromServices] TelegramBotClient bot,
     [FromServices] ILogger<App> logger,
-    [FromBody] Update update,
-    CancellationToken cancellationToken = default)
+    [FromBody] Update update)
 {
     if (logger.IsEnabled(LogLevel.Debug))
     {
@@ -67,7 +66,7 @@ async static ValueTask<IResult> OnUpdate(
 
         var chatId = message.Chat.Id;
         var fromUserId = message.From!.Id!;
-        var member = await bot.GetChatMember(chatId, fromUserId, cancellationToken);
+        var member = await bot.GetChatMember(chatId, fromUserId);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
@@ -78,10 +77,10 @@ async static ValueTask<IResult> OnUpdate(
 
         if (member.Status == Telegram.Bot.Types.Enums.ChatMemberStatus.Left)
         {
-            await bot.DeleteMessage(chatId, message.Id, cancellationToken);
+            await bot.DeleteMessage(chatId, message.Id);
             var notify = await bot.SendMessage(chatId, "已删除一条非成员消息。");
-            await Task.Delay(TimeSpan.FromSeconds(60), cancellationToken);
-            await bot.DeleteMessage(chatId, notify.Id, cancellationToken);
+            await Task.Delay(TimeSpan.FromSeconds(60));
+            await bot.DeleteMessage(chatId, notify.Id);
         }
     }
 
