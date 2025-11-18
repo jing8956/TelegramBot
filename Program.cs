@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -58,10 +59,7 @@ app.MapPost("/bot", OnUpdate)
 
 app.Run();
 
-async static ValueTask<IResult> OnUpdate(
-    [FromServices] TelegramBotClient bot,
-    [FromServices] ILogger<App> logger,
-    [FromBody] Update update)
+async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Update update)
 {
     if (logger.IsEnabled(LogLevel.Debug))
     {
@@ -70,13 +68,13 @@ async static ValueTask<IResult> OnUpdate(
         logger.LogDebug("Recive: '{Json}'.", updateJson);
     }
 
-    if (update.Message is null) return Results.Ok();
-    if (update.Message.Text is null) return Results.Ok();
+    if (update.Message is null) return;
+    if (update.Message.Text is null) return;
     var message = update.Message;
 
     if (message.Chat.Username == "kancollekure")
     {
-        if (message.ReplyToMessage != null) return Results.Ok();
+        if (message.ReplyToMessage != null) return;
 
         var chatId = message.Chat.Id;
         var fromUserId = message.From!.Id!;
@@ -98,5 +96,21 @@ async static ValueTask<IResult> OnUpdate(
         }
     }
 
+    if (message.Chat.Type == Telegram.Bot.Types.Enums.ChatType.Private)
+    {
+        if (message.Sticker is not null)
+        {
+            await bot.SendDocument(message.Chat.Id, message.Sticker,
+                replyParameters: new ReplyParameters() { MessageId = message.Id });
+        }
+    }
+}
+
+async static ValueTask<IResult> OnUpdate(
+    [FromServices] TelegramBotClient bot,
+    [FromServices] ILogger<App> logger,
+    [FromBody] Update update)
+{
+    await ProcessUpdate(bot, logger, update);
     return Results.Ok();
 }
