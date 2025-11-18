@@ -32,6 +32,7 @@ builder.Services.AddAuthentication()
        options.Header = "X-Telegram-Bot-Secret-Token";
        options.Value = Environment.GetEnvironmentVariable(nameof(AppOptions.BotWebhookSecretToken))!;
    });
+builder.Services.AddSingleton<HeaderAuthenticationHandler>();
 
 var app = builder.Build();
 
