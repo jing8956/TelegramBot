@@ -3,19 +3,23 @@ trigger:
 
 variables:
   tag: 'build-$(Build.BuildNumber)'
+  # https://github.com/microsoft/azure-pipelines-tasks/issues/17893
+  DOCKER_BUILDKIT: 1
 
 stages:
-- stage: Build
-  displayName: Build image
+- stage: BuildAndPush
+  displayName: Build and push image
   jobs:
-  - job: Build
-    displayName: Build
+  - job: BuildAndPush
+    displayName: Build and push
     pool:
       vmImage: ubuntu-latest
     steps:
     - task: Docker@2
-      displayName: Build an image
+      displayName: Build and push an image
       inputs:
-        command: build
-        dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
-        tags: $(tag)
+        containerRegistry: 'DockerHub'
+        repository: 'jing8956/telegram-bot'
+        command: 'buildAndPush'
+        Dockerfile: '**/Dockerfile'
+        tags: '$(tag)'
