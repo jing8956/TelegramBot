@@ -1,8 +1,3 @@
-using System.Buffers.Binary;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -31,33 +26,27 @@ builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.Serializer
 
 builder.Services.AddHostedService<AppHostedService>();
 
+builder.Services.AddAuthentication()
+   .AddScheme<HeaderAuthenticationSchemeOptions, HeaderAuthenticationHandler>("Telegram", static options =>
+   {
+       options.Header = "X-Telegram-Bot-Secret-Token";
+       options.Value = Environment.GetEnvironmentVariable(nameof(AppOptions.BotWebhookSecretToken))!;
+   });
+
 var app = builder.Build();
 
-app.MapPost("/bot", OnUpdate);
+app.UseAuthentication();
+app.MapPost("/bot", OnUpdate)
+    .RequireAuthorization(builder => builder.AddAuthenticationSchemes("Telegram"));
 
 app.Run();
 
-static bool SecureEquals(string a, string b)
-{
-    if (a.Length != b.Length) return false;
-    var aBytes = MemoryMarshal.AsBytes(a.AsSpan());
-    var bBytes = MemoryMarshal.AsBytes(b.AsSpan());
-    return CryptographicOperations.FixedTimeEquals(aBytes, bBytes);
-}
-
 async static ValueTask<IResult> OnUpdate(
     [FromServices] TelegramBotClient bot,
-    [FromServices] IOptions<AppOptions> options,
     [FromServices] ILogger<App> logger,
-    [FromHeader(Name = "X-Telegram-Bot-Secret-Token")] string secretToken,
     [FromBody] Update update,
     CancellationToken cancellationToken = default)
 {
-    if (!SecureEquals(secretToken, options.Value.BotWebhookSecretToken))
-    {
-        return Results.Unauthorized();
-    }
-
     if (logger.IsEnabled(LogLevel.Debug))
     {
         var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(Update));
