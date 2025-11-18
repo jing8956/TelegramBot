@@ -34,7 +34,11 @@ internal class HeaderAuthenticationHandler : AuthenticationHandler<HeaderAuthent
 
         if (SecureEquals(actualToken, secretToken))
         {
-            var claimsPrincipal = new ClaimsPrincipal();
+            var claimsIdentity = new ClaimsIdentity(Scheme.Name, "name", "role");
+            if (Options.Name is not null) claimsIdentity.AddClaim(new Claim("name", Options.Name));
+            if (Options.Role is not null) claimsIdentity.AddClaim(new Claim("role", Options.Role));
+
+            var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
             var ticket = new AuthenticationTicket(claimsPrincipal, Scheme.Name);
             return AuthenticateResult.Success(ticket);
         }
