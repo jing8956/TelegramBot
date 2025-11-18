@@ -69,7 +69,6 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
     }
 
     if (update.Message is null) return;
-    if (update.Message.Text is null) return;
     var message = update.Message;
 
     if (message.Chat.Username == "kancollekure")
@@ -100,7 +99,14 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
     {
         if (message.Sticker is not null)
         {
-            await bot.SendDocument(message.Chat.Id, message.Sticker.FileId,
+            var fileId = message.Sticker.FileId;
+            using var file = new MemoryStream();
+            var fileInfo = await bot.GetInfoAndDownloadFile(fileId, file);
+
+            file.Position = 0;
+            var fileName = Path.GetFileName(fileInfo.FilePath);
+            var inputFile = InputFile.FromStream(file, fileName);
+            await bot.SendDocument(message.Chat.Id, file,
                 replyParameters: new ReplyParameters() { MessageId = message.Id });
         }
     }
