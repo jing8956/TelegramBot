@@ -37,7 +37,7 @@ var app = builder.Build();
 
 app.UseAuthentication();
 app.MapPost("/bot", OnUpdate)
-    .RequireAuthorization(builder => builder.AddAuthenticationSchemes("Telegram"));
+    .RequireAuthorization(builder => builder.AddAuthenticationSchemes("Telegram").RequireAuthenticatedUser());
 
 app.Run();
 
