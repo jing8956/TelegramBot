@@ -70,12 +70,13 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
 
     if (update.Message is null) return;
     var message = update.Message;
+    var chat = message.Chat;
+    var chatId = chat.Id;
 
-    if (message.Chat.Username == "kancollekure")
+    if (chat.Username == "kancollekure")
     {
         if (message.ReplyToMessage != null) return;
 
-        var chatId = message.Chat.Id;
         var fromUserId = message.From!.Id!;
         var member = await bot.GetChatMember(chatId, fromUserId);
 
@@ -95,20 +96,21 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
         }
     }
 
-    if (message.Chat.Type == Telegram.Bot.Types.Enums.ChatType.Private)
+    if (chat.Type == Telegram.Bot.Types.Enums.ChatType.Private)
     {
-        if (message.Sticker is not null)
+        var sticker = message.Sticker;
+        if (sticker is not null)
         {
-            var fileId = message.Sticker.FileId;
+            var fileId = sticker.FileId;
             using var file = new MemoryStream();
             var fileInfo = await bot.GetInfoAndDownloadFile(fileId, file);
 
             file.Position = 0;
             var fileName = Path.GetFileName(fileInfo.FilePath);
             var inputFile = InputFile.FromStream(file, fileName);
-            await bot.SendDocument(message.Chat.Id, inputFile,
+            await bot.SendDocument(chatId, inputFile,
                 disableContentTypeDetection: true,
-                replyParameters: new ReplyParameters() { MessageId = message.Id });
+                replyParameters: message);
         }
     }
 }
