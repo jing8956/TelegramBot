@@ -94,24 +94,27 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
 
         try
         {
-            var member = await bot.GetChatMember(chatId, fromUserId);
-
-            if (logger.IsEnabled(LogLevel.Debug))
+            try
             {
-                var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(ChatMember));
-                var memberJson = JsonSerializer.Serialize(member, typeInfo);
-                logger.LogDebug("Get member result '{Json}'.", memberJson);
-            }
+                var member = await bot.GetChatMember(chatId, fromUserId);
 
-            if (member.Status == Telegram.Bot.Types.Enums.ChatMemberStatus.Left)
+                if (logger.IsEnabled(LogLevel.Debug))
+                {
+                    var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(ChatMember));
+                    var memberJson = JsonSerializer.Serialize(member, typeInfo);
+                    logger.LogDebug("Get member result '{Json}'.", memberJson);
+                }
+
+                if (member.Status == Telegram.Bot.Types.Enums.ChatMemberStatus.Left)
+                {
+                    await DeleteLeftMemberMessage(bot, chatId, message);
+                }
+            }
+            catch (ApiRequestException e) when (e.ErrorCode == 400
+                && e.Message == "Bad Request: member not found")
             {
                 await DeleteLeftMemberMessage(bot, chatId, message);
             }
-        }
-        catch (ApiRequestException e) when (e.ErrorCode == 400
-            && e.Message == "Bad Request: member not found")
-        {
-            await DeleteLeftMemberMessage(bot, chatId, message);
         }
         catch (Exception e)
         {
