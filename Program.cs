@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.ObjectPool;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -29,7 +31,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.Configure<AppOptions>(builder.Configuration);
 builder.Services.AddSingleton<IValidateOptions<AppOptions>, AppOptions>();
 
+builder.Services.TryAddSingleton(ObjectPool.Create(new StringBuilderPooledObjectPolicy()));
+builder.Services.AddTransient<HttpMessageTraceHandle>();
+
 builder.Services.AddHttpClient(nameof(TelegramBotClient))
+    .AddHttpMessageHandler<HttpMessageTraceHandle>()
     .AddTypedClient(static (httpClient, provider) =>
     {
         var token = provider.GetRequiredService<IOptions<AppOptions>>().Value.BotToken;
