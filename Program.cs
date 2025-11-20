@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.ObjectPool;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
+using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
 using TelegramBot;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
@@ -65,6 +66,14 @@ app.MapPost("/bot", OnUpdate)
 
 app.Run();
 
+async static ValueTask DeleteLeftMemberMessage(TelegramBotClient bot, long chatId, Message message)
+{
+    await bot.DeleteMessage(chatId, message.Id);
+    var notify = await bot.SendMessage(chatId, "已删除一条非成员消息。");
+    await Task.Delay(TimeSpan.FromSeconds(60));
+    await bot.DeleteMessage(chatId, notify.Id);
+}
+
 async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Update update)
 {
     if (logger.IsEnabled(LogLevel.Debug))
@@ -83,21 +92,27 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
 
         var chatId = message.Chat.Id;
         var fromUserId = message.From!.Id!;
-        var member = await bot.GetChatMember(chatId, fromUserId);
 
-        if (logger.IsEnabled(LogLevel.Debug))
+        try
         {
-            var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(ChatMember));
-            var memberJson = JsonSerializer.Serialize(member, typeInfo);
-            logger.LogDebug("Get member result '{Json}'.", memberJson);
+            var member = await bot.GetChatMember(chatId, fromUserId);
+
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(ChatMember));
+                var memberJson = JsonSerializer.Serialize(member, typeInfo);
+                logger.LogDebug("Get member result '{Json}'.", memberJson);
+            }
+
+            if (member.Status == Telegram.Bot.Types.Enums.ChatMemberStatus.Left)
+            {
+                await DeleteLeftMemberMessage(bot, chatId, message);
+            }
         }
-
-        if (member.Status == Telegram.Bot.Types.Enums.ChatMemberStatus.Left)
+        catch (ApiRequestException e) when (e.ErrorCode == 400
+            && e.Message == "Bad Request: member not found")
         {
-            await bot.DeleteMessage(chatId, message.Id);
-            var notify = await bot.SendMessage(chatId, "已删除一条非成员消息。");
-            await Task.Delay(TimeSpan.FromSeconds(60));
-            await bot.DeleteMessage(chatId, notify.Id);
+            await DeleteLeftMemberMessage(bot, chatId, message);
         }
     }
 
