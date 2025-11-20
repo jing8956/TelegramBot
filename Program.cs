@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.ObjectPool;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
@@ -114,22 +113,35 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
         {
             await DeleteLeftMemberMessage(bot, chatId, message);
         }
+        catch (Exception e)
+        {
+            await bot.SendMessage(chatId, $"报错ㄌ：\"{e.Message}\"。");
+        }
     }
 
     if (message.Chat.Type == Telegram.Bot.Types.Enums.ChatType.Private)
     {
         if (message.Sticker is not null)
         {
-            var fileId = message.Sticker.FileId;
-            using var file = new MemoryStream();
-            var fileInfo = await bot.GetInfoAndDownloadFile(fileId, file);
+            var chatId = message.Chat.Id;
 
-            file.Position = 0;
-            var fileName = Path.GetFileName(fileInfo.FilePath);
-            var inputFile = InputFile.FromStream(file, fileName);
-            await bot.SendDocument(message.Chat.Id, inputFile,
-                disableContentTypeDetection: true,
-                replyParameters: new ReplyParameters() { MessageId = message.Id });
+            try
+            {
+                var fileId = message.Sticker.FileId;
+                using var file = new MemoryStream();
+                var fileInfo = await bot.GetInfoAndDownloadFile(fileId, file);
+
+                file.Position = 0;
+                var fileName = Path.GetFileName(fileInfo.FilePath);
+                var inputFile = InputFile.FromStream(file, fileName);
+                await bot.SendDocument(chatId, inputFile,
+                    disableContentTypeDetection: true,
+                    replyParameters: new ReplyParameters() { MessageId = message.Id });
+            }
+            catch (Exception e)
+            {
+                await bot.SendMessage(chatId, $"报错ㄌ：\"{e.Message}\"。");
+            }
         }
     }
 }
