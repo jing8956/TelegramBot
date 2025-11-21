@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.ObjectPool;
 using Microsoft.Extensions.Options;
@@ -54,6 +55,7 @@ builder.Services.AddAuthentication()
        options.Role = "telegram";
    });
 builder.Services.AddAuthorization();
+builder.Services.AddMemoryCache();
 
 var app = builder.Build();
 
@@ -84,7 +86,7 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
 
     if (update.Message is null) return;
     var message = update.Message;
-
+    
     if (message.Chat.Username == "kancollekure")
     {
         if (message.ReplyToMessage != null) return;
@@ -94,30 +96,23 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
 
         try
         {
-            try
+            var member = await bot.GetChatMember(chatId, fromUserId);
+
+            if (logger.IsEnabled(LogLevel.Debug))
             {
-                var member = await bot.GetChatMember(chatId, fromUserId);
-
-                if (logger.IsEnabled(LogLevel.Debug))
-                {
-                    var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(ChatMember));
-                    var memberJson = JsonSerializer.Serialize(member, typeInfo);
-                    logger.LogDebug("Get member result '{Json}'.", memberJson);
-                }
-
-                if (member.Status == Telegram.Bot.Types.Enums.ChatMemberStatus.Left)
-                {
-                    await DeleteLeftMemberMessage(bot, chatId, message);
-                }
+                var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(ChatMember));
+                var memberJson = JsonSerializer.Serialize(member, typeInfo);
+                logger.LogDebug("Get member result '{Json}'.", memberJson);
             }
-            catch (ApiRequestException e) when (e.ErrorCode == 400
-                && e.Message == "Bad Request: member not found")
+
+            if (member.Status == Telegram.Bot.Types.Enums.ChatMemberStatus.Left)
             {
                 await DeleteLeftMemberMessage(bot, chatId, message);
             }
         }
         catch (Exception e)
         {
+            logger.LogError(e, "Handle message failed.");
             await bot.SendMessage(chatId, $"报错ㄌ：\"{e.Message}\"。");
         }
     }
@@ -151,9 +146,17 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
 
 async static ValueTask<IResult> OnUpdate(
     [FromServices] TelegramBotClient bot,
+    [FromServices] IMemoryCache cache,
     [FromServices] ILogger<App> logger,
     [FromBody] Update update)
 {
-    await ProcessUpdate(bot, logger, update);
+    var key = $"TelegramUpdate_{update.Id}";
+    await cache.GetOrCreate(key, entity =>
+    {
+        entity.SetPriority(CacheItemPriority.Low);
+        entity.SetSlidingExpiration(TimeSpan.FromSeconds(10));
+        return ProcessUpdate(bot, logger, update);
+    });
+
     return Results.Ok();
 }
