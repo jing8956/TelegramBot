@@ -138,6 +138,7 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
             }
             catch (Exception e)
             {
+                logger.LogError(e, "Handle message failed.");
                 await bot.SendMessage(chatId, $"报错ㄌ：\"{e.Message}\"。");
             }
         }
