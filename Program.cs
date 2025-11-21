@@ -155,7 +155,6 @@ async static ValueTask<IResult> OnUpdate(
     await cache.GetOrCreate(key, entity =>
     {
         entity.SetPriority(CacheItemPriority.Low);
-        entity.SetSlidingExpiration(TimeSpan.FromSeconds(10));
         return ProcessUpdate(bot, logger, update);
     });
 
