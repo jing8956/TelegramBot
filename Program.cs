@@ -45,7 +45,8 @@ builder.Services.AddHttpClient(nameof(TelegramBotClient))
 builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.SerializerOptions);
 
 builder.Services.AddMemoryCache();
-builder.Services.AddHostedService<Worker>();
+builder.Services.AddSingleton<Worker>();
+builder.Services.AddHostedService(static provider => provider.GetRequiredService<Worker>());
 
 builder.Services.AddAuthentication()
    .AddScheme<HeaderAuthenticationSchemeOptions, HeaderAuthenticationHandler>("Telegram", static options =>
