@@ -44,6 +44,7 @@ builder.Services.AddHttpClient(nameof(TelegramBotClient))
 
 builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.SerializerOptions);
 
+builder.Services.AddMemoryCache();
 builder.Services.AddHostedService<Worker>();
 
 builder.Services.AddAuthentication()
@@ -55,7 +56,6 @@ builder.Services.AddAuthentication()
        options.Role = "telegram";
    });
 builder.Services.AddAuthorization();
-builder.Services.AddMemoryCache();
 
 var app = builder.Build();
 

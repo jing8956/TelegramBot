@@ -32,8 +32,9 @@ internal class Worker : IHostedService
     #region IHostedService
     private async ValueTask SetWebhook(CancellationToken cancellationToken = default)
     {
-        var authority = _options.Value.BotWebhookAuthority;
-        var secretToken = _options.Value.BotWebhookSecretToken;
+        var options = _options.Value;
+        var authority = options.BotWebhookAuthority;
+        var secretToken = options.BotWebhookSecretToken;
 
         var webhookUrl = $"https://{authority}/bot";
         await _bot.SetWebhook(webhookUrl, secretToken: secretToken, cancellationToken: cancellationToken);
