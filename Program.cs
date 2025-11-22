@@ -69,12 +69,30 @@ app.MapPost("/bot", OnUpdate)
 
 app.Run();
 
+static void GetNotifyAutoDeleteDelay(out TimeSpan delay)
+{
+    var delayStr = Environment.GetEnvironmentVariable(nameof(AppOptions.NotifyAutoDeleteDelay));
+    if (int.TryParse(delayStr, out var s))
+    {
+        delay = TimeSpan.FromSeconds(s);
+        return;
+    }
+    if (TimeSpan.TryParse(delayStr, out delay)) return;
+    delay = TimeSpan.FromSeconds(60);
+}
+
 async static ValueTask DeleteLeftMemberMessage(TelegramBotClient bot, long chatId, Message message, ILogger logger)
 {
     Log.DeletingMessage(logger, message.Id);
     await bot.DeleteMessage(chatId, message.Id);
+
+    GetNotifyAutoDeleteDelay(out var delay);
+
+    if (delay == TimeSpan.Zero) return;
     var notify = await bot.SendMessage(chatId, "已删除一条非成员消息。");
-    await Task.Delay(TimeSpan.FromSeconds(60));
+
+    if (delay == Timeout.InfiniteTimeSpan) return;
+    await Task.Delay(delay);
     await bot.DeleteMessage(chatId, notify.Id);
 }
 

@@ -16,4 +16,6 @@ internal partial class AppOptions : IValidateOptions<AppOptions>
     public required string BotWebhookSecretToken { get; set; }
 
     public bool DeleteWebhookOnShutdown { get; set; }
+
+    public int NotifyAutoDeleteDelay { get; set; }
 }
