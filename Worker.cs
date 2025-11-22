@@ -42,7 +42,7 @@ internal class Worker : IHostedService
     }
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await SetWebhook(cancellationToken);
+        await SetWebhook(cancellationToken).ConfigureAwait(false);
     }
     public async Task StopAsync(CancellationToken cancellationToken)
     {
@@ -61,13 +61,13 @@ internal class Worker : IHostedService
         while(remainingToComplete > 0)
         {
             Log.WaitProcessToComplete(_logger, remainingToComplete);
-            await Task.Delay(1000, cancellationToken);
+            await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
             remainingToComplete = _remainingToComplete;
         }
 
         if (_options.Value.DeleteWebhookOnShutdown)
         {
-            await _bot.DeleteWebhook(cancellationToken: cancellationToken);
+            await _bot.DeleteWebhook(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
     #endregion
@@ -81,20 +81,20 @@ internal class Worker : IHostedService
     private async ValueTask DeleteLeftMemberMessage(long chatId, int messageId)
     {
         Log.DeletingMessage(_logger, messageId);
-        await _bot.DeleteMessage(chatId, messageId);
+        await _bot.DeleteMessage(chatId, messageId).ConfigureAwait(false);
 
         var delay = _options.Value.NotifyAutoDeleteDelay;
 
         if (delay == 0) return;
-        var notify = await _bot.SendMessage(chatId, "已删除一条非成员消息。");
+        var notify = await _bot.SendMessage(chatId, "已删除一条非成员消息。").ConfigureAwait(false);
 
         if (delay == Timeout.Infinite) return;
-        await Task.Delay(TimeSpan.FromSeconds(delay));
-        await _bot.DeleteMessage(chatId, notify.Id);
+        await Task.Delay(TimeSpan.FromSeconds(delay)).ConfigureAwait(false);
+        await _bot.DeleteMessage(chatId, notify.Id).ConfigureAwait(false);
     }
     private async ValueTask<bool> IsLeftMember(long chatId, long userId)
     {
-        var member = await _bot.GetChatMember(chatId, userId);
+        var member = await _bot.GetChatMember(chatId, userId).ConfigureAwait(false);
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
@@ -117,12 +117,12 @@ internal class Worker : IHostedService
         {
             if (await IsLeftMember(chatId, fromUserId))
             {
-                await DeleteLeftMemberMessage(chatId, message.Id);
+                await DeleteLeftMemberMessage(chatId, message.Id).ConfigureAwait(false);
             }
         }
         catch (Exception e)
         {
-            await HandlerMessageFailed(e, chatId, message.Id);
+            await HandlerMessageFailed(e, chatId, message.Id).ConfigureAwait(false);
         }
     }
 
@@ -136,18 +136,19 @@ internal class Worker : IHostedService
             {
                 var fileId = message.Sticker.FileId;
                 using var file = new MemoryStream();
-                var fileInfo = await _bot.GetInfoAndDownloadFile(fileId, file);
+                var fileInfo = await _bot.GetInfoAndDownloadFile(fileId, file).ConfigureAwait(false);
 
                 file.Position = 0;
                 var fileName = Path.GetFileName(fileInfo.FilePath);
                 var inputFile = InputFile.FromStream(file, fileName);
                 await _bot.SendDocument(chatId, inputFile,
                     disableContentTypeDetection: true,
-                    replyParameters: new ReplyParameters() { MessageId = message.Id });
+                    replyParameters: new ReplyParameters() { MessageId = message.Id }
+                ).ConfigureAwait(false);
             }
             catch (Exception e)
             {
-                await HandlerMessageFailed(e, chatId, message.Id);
+                await HandlerMessageFailed(e, chatId, message.Id).ConfigureAwait(false);
             }
         }
     }
@@ -166,12 +167,12 @@ internal class Worker : IHostedService
 
         if (message.Chat.Username == "kancollekure")
         {
-            await DeleteMessageIfLeftMember(message);
+            await DeleteMessageIfLeftMember(message).ConfigureAwait(false);
         }
 
         if (message.Chat.Type == Telegram.Bot.Types.Enums.ChatType.Private)
         {
-            await ReplayStickerFile(message);
+            await ReplayStickerFile(message).ConfigureAwait(false);
         }
     }
 
@@ -191,7 +192,7 @@ internal class Worker : IHostedService
                     if (lockTaken) _stoppingLock.Exit();
                 }
 
-                ProcessUpdate(update).ContinueWith(
+                Task.Run(() => ProcessUpdate(update)).ContinueWith(
                     static (task, state) =>
                     {
                         var worker = (Worker)state!;
@@ -201,6 +202,7 @@ internal class Worker : IHostedService
                         }
                         Interlocked.Decrement(ref worker._remainingToComplete);
                     }, this);
+
                 return true;
             });
 }
