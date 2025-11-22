@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.ObjectPool;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
-using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
 using TelegramBot;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
@@ -36,12 +35,15 @@ builder.Services.TryAddSingleton(ObjectPool.Create(new StringBuilderPooledObject
 builder.Services.AddTransient<HttpMessageTraceHandle>();
 
 builder.Services.AddHttpClient(nameof(TelegramBotClient))
+    .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
     .AddHttpMessageHandler<HttpMessageTraceHandle>()
     .AddTypedClient(static (httpClient, provider) =>
     {
         var token = provider.GetRequiredService<IOptions<AppOptions>>().Value.BotToken;
         return new TelegramBotClient(token, httpClient);
-    });
+    })
+    .AddStandardResilienceHandler();
+
 builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.SerializerOptions);
 
 builder.Services.AddHostedService<AppHostedService>();
@@ -67,8 +69,9 @@ app.MapPost("/bot", OnUpdate)
 
 app.Run();
 
-async static ValueTask DeleteLeftMemberMessage(TelegramBotClient bot, long chatId, Message message)
+async static ValueTask DeleteLeftMemberMessage(TelegramBotClient bot, long chatId, Message message, ILogger logger)
 {
+    Log.DeletingMessage(logger, message.Id);
     await bot.DeleteMessage(chatId, message.Id);
     var notify = await bot.SendMessage(chatId, "已删除一条非成员消息。");
     await Task.Delay(TimeSpan.FromSeconds(60));
@@ -81,7 +84,7 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
     {
         var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(Update));
         var updateJson = JsonSerializer.Serialize(update, typeInfo);
-        logger.LogDebug("Recive: '{Json}'.", updateJson);
+        logger.LogDebug("Recive update: '{Json}'.", updateJson);
     }
 
     if (update.Message is null) return;
@@ -107,12 +110,12 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
 
             if (member.Status == Telegram.Bot.Types.Enums.ChatMemberStatus.Left)
             {
-                await DeleteLeftMemberMessage(bot, chatId, message);
+                await DeleteLeftMemberMessage(bot, chatId, message, logger);
             }
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Handle message failed.");
+            Log.HandlerMessageFailed(logger, e, message.Id);
             await bot.SendMessage(chatId, $"报错ㄌ：\"{e.Message}\"。");
         }
     }
@@ -138,7 +141,7 @@ async static ValueTask ProcessUpdate(TelegramBotClient bot, ILogger logger, Upda
             }
             catch (Exception e)
             {
-                logger.LogError(e, "Handle message failed.");
+                Log.HandlerMessageFailed(logger, e, message.Id);
                 await bot.SendMessage(chatId, $"报错ㄌ：\"{e.Message}\"。");
             }
         }
@@ -152,7 +155,7 @@ async static ValueTask<IResult> OnUpdate(
     [FromBody] Update update)
 {
     var key = $"TelegramUpdate_{update.Id}";
-    await cache.GetOrCreate(key, entity =>
+    var _ = cache.GetOrCreate(key, entity =>
     {
         entity.SetPriority(CacheItemPriority.Low);
         return ProcessUpdate(bot, logger, update);
