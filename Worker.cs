@@ -78,7 +78,7 @@ internal class Worker : IHostedService
         return _bot.SendMessage(chatId, $"报错ㄌ：\"{exception.Message}\"。");
     }
 
-    private async ValueTask DeleteLeftMemberMessage(long chatId, int messageId)
+    private async Task DeleteLeftMemberMessage(long chatId, int messageId)
     {
         Log.DeletingMessage(_logger, messageId);
         await _bot.DeleteMessage(chatId, messageId).ConfigureAwait(false);
@@ -91,6 +91,11 @@ internal class Worker : IHostedService
         if (delay == Timeout.Infinite) return;
         await Task.Delay(TimeSpan.FromSeconds(delay)).ConfigureAwait(false);
         await _bot.DeleteMessage(chatId, notify.Id).ConfigureAwait(false);
+    }
+    private Task BanChatMember(long chatId, long userId)
+    {
+        var untilDate = DateTime.UtcNow.AddHours(12);
+        return _bot.BanChatMember(chatId, userId, untilDate, true);
     }
     private async ValueTask<bool> IsLeftMember(long chatId, long userId)
     {
@@ -117,7 +122,9 @@ internal class Worker : IHostedService
         {
             if (await IsLeftMember(chatId, fromUserId))
             {
-                await DeleteLeftMemberMessage(chatId, message.Id).ConfigureAwait(false);
+                var task1 = DeleteLeftMemberMessage(chatId, message.Id);
+                var task2 = BanChatMember(chatId, fromUserId);
+                await Task.WhenAll(task1, task2).ConfigureAwait(false);
             }
         }
         catch (Exception e)
