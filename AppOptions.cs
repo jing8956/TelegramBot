@@ -17,5 +17,5 @@ internal partial class AppOptions : IValidateOptions<AppOptions>
 
     public bool DeleteWebhookOnShutdown { get; set; }
 
-    public int NotifyAutoDeleteDelay { get; set; }
+    public int NotifyAutoDeleteDelay { get; set; } = 60;
 }
