@@ -10,4 +10,7 @@ internal static partial class Log
 
     [LoggerMessage(LogLevel.Error, "Handle message '{MessageId}' failed.")]
     public static partial void HandlerMessageFailed(ILogger logger, Exception exception, int messageId);
+
+    [LoggerMessage(LogLevel.Information, "Wait '{Count}' process(es) to complete.")]
+    public static partial void WaitProcessToComplete(ILogger logger, long count);
 }

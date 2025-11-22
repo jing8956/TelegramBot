@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Channels;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
@@ -14,8 +15,12 @@ internal class Worker : IHostedService
     private readonly IOptions<AppOptions> _options;
     private readonly ILogger<Worker> _logger;
 
-    private readonly Channel<Task> _channel;
-    private readonly Task _waitAllProcessCompleted;
+    // [API Proposal]: Interlocked operation should allow for nint
+    // https://github.com/dotnet/runtime/issues/67808
+    private long _remainingToComplete;
+
+    private SpinLock _stoppingLock = new();
+    private bool _stopping;
 
     public Worker(TelegramBotClient client, IMemoryCache cache,
         IOptions<AppOptions> options, ILogger<Worker> logger)
@@ -24,9 +29,6 @@ internal class Worker : IHostedService
         _cache = cache;
         _options = options;
         _logger = logger;
-
-        _channel = Channel.CreateUnbounded<Task>();
-        _waitAllProcessCompleted = Task.Run(WatiAllProcessCompleted);
     }
 
     #region IHostedService
@@ -44,25 +46,26 @@ internal class Worker : IHostedService
     {
         await SetWebhook(cancellationToken);
     }
-    private async Task WatiAllProcessCompleted()
-    {
-        var reader = _channel.Reader;
-        await foreach (var task in reader.ReadAllAsync())
-        {
-            try
-            {
-                await task;
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Unhandled exception.");
-            }
-        }
-    }
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        _channel.Writer.Complete();
-        await _waitAllProcessCompleted;
+        var lockTaken = false;
+        try
+        {
+            _stoppingLock.Enter(ref lockTaken);
+            _stopping = true;
+        }
+        finally
+        {
+            if (lockTaken) _stoppingLock.Exit();
+        }
+
+        var remainingToComplete = _remainingToComplete;
+        while(remainingToComplete > 0)
+        {
+            Log.WaitProcessToComplete(_logger, remainingToComplete);
+            await Task.Delay(1000, cancellationToken);
+            remainingToComplete = _remainingToComplete;
+        }
 
         if (_options.Value.DeleteWebhookOnShutdown)
         {
@@ -174,10 +177,32 @@ internal class Worker : IHostedService
         }
     }
 
-    public Task OnUpdate(Update update)
-        => _cache.GetOrCreate($"TelegramUpdate_{update.Id}", _ =>
-        {
-            var task = ProcessUpdate(update);
-            return _channel.Writer.WriteAsync(task).AsTask();
-        }) ?? throw new NullReferenceException();
+    public bool OnUpdate(Update update)
+        => _cache.GetOrCreate($"TelegramUpdate_{update.Id}",
+            _ =>
+            {
+                var lockTaken = false;
+                try
+                {
+                    _stoppingLock.Enter(ref lockTaken);
+                    if (_stopping) return false;
+                    Interlocked.Increment(ref _remainingToComplete);
+                }
+                finally
+                {
+                    if (lockTaken) _stoppingLock.Exit();
+                }
+
+                ProcessUpdate(update).ContinueWith(
+                    static (task, state) =>
+                    {
+                        var worker = (Worker)state!;
+                        if (task.IsFaulted)
+                        {
+                            worker._logger.LogError(task.Exception, "Unhandled exception.");
+                        }
+                        Interlocked.Decrement(ref worker._remainingToComplete);
+                    }, this);
+                return true;
+            });
 }
