@@ -68,4 +68,12 @@ app.MapPost("/bot", OnUpdate)
 
 app.Run();
 
-static Task OnUpdate([FromServices] Worker worker, [FromBody] Update update) => worker.OnUpdate(update);
+static IResult OnUpdate([FromServices] Worker worker, [FromBody] Update update)
+{
+    if(!worker.OnUpdate(update))
+    {
+        // Worker is stopping
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+    return Results.Ok();
+}
