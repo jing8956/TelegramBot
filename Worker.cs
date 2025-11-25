@@ -172,10 +172,10 @@ internal class Worker : IHostedService
         if (update.Message is null) return;
         var message = update.Message;
 
-        if (message.Chat.Username == "kancollekure")
-        {
-            await DeleteMessageIfLeftMember(message).ConfigureAwait(false);
-        }
+        // if (message.Chat.Username == "kancollekure")
+        // {
+        //     await DeleteMessageIfLeftMember(message).ConfigureAwait(false);
+        // }
 
         if (message.Chat.Type == Telegram.Bot.Types.Enums.ChatType.Private)
         {
