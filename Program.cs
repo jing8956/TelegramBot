@@ -32,13 +32,14 @@ builder.Services.Configure<AppOptions>(builder.Configuration);
 builder.Services.AddSingleton<IValidateOptions<AppOptions>, AppOptions>();
 
 builder.Services.AddHttpClient(nameof(ITelegramBotClient))
-    .AddTypedClient(static (httpClient, provider) =>
+    .AddTypedClient<ITelegramBotClient>(static (httpClient, provider) =>
     {
         var options = provider.GetRequiredService<IOptions<AppOptions>>();
         var token = options.Value.BotToken;
         return new TelegramBotClient(token, httpClient);
     })
     .AddStandardResilienceHandler();
+
 builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.SerializerOptions);
 
 builder.Services.AddMemoryCache();
