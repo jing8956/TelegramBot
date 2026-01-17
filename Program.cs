@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.ObjectPool;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using TelegramBot;
+using TelegramBot.Authentication;
+using TelegramBot.Handlers;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 var builder = WebApplication.CreateSlimBuilder(args);
+
+builder.Services.AddHealthChecks();
 
 if (!builder.Environment.IsDevelopment())
 {
@@ -29,23 +31,24 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.Configure<AppOptions>(builder.Configuration);
 builder.Services.AddSingleton<IValidateOptions<AppOptions>, AppOptions>();
 
-builder.Services.TryAddSingleton(ObjectPool.Create(new StringBuilderPooledObjectPolicy()));
-builder.Services.AddTransient<HttpMessageTraceHandle>();
-
-builder.Services.AddHttpClient(nameof(TelegramBotClient))
-    .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
-    .AddHttpMessageHandler<HttpMessageTraceHandle>()
+builder.Services.AddHttpClient(nameof(ITelegramBotClient))
     .AddTypedClient(static (httpClient, provider) =>
     {
-        var token = provider.GetRequiredService<IOptions<AppOptions>>().Value.BotToken;
+        var options = provider.GetRequiredService<IOptions<AppOptions>>();
+        var token = options.Value.BotToken;
         return new TelegramBotClient(token, httpClient);
     })
     .AddStandardResilienceHandler();
-
 builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.SerializerOptions);
 
 builder.Services.AddMemoryCache();
+
+builder.Services.AddSingleton<IMessageHandler, ReplayStickerFileMessageHandler>();
+builder.Services.AddSingleton<IUpdateHandler, MessageUpdateHandler>();
+
+builder.Services.AddSingleton<GracefulShutdownLock>();
 builder.Services.AddSingleton<Worker>();
+
 builder.Services.AddHostedService(static provider => provider.GetRequiredService<Worker>());
 
 builder.Services.AddAuthentication()
@@ -60,20 +63,19 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.MapHealthChecks("/healthz");
+
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapPost("/bot", OnUpdate)
-    .RequireAuthorization(builder => builder.AddAuthenticationSchemes("Telegram").RequireAuthenticatedUser());
-
-app.Run();
-
-static IResult OnUpdate([FromServices] Worker worker, [FromBody] Update update)
+app.MapPost("/bot", static ([FromServices] Worker worker, [FromBody] Update update) =>
 {
-    if(!worker.OnUpdate(update))
+    if (!worker.OnUpdate(update))
     {
         // Worker is stopping
         return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
     return Results.Ok();
-}
+}).RequireAuthorization(static builder => builder.AddAuthenticationSchemes("Telegram").RequireAuthenticatedUser());
+
+app.Run();

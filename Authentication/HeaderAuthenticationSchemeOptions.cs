@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 
-namespace TelegramBot;
+namespace TelegramBot.Authentication;
 
 internal class HeaderAuthenticationSchemeOptions : AuthenticationSchemeOptions
 {
