@@ -18,4 +18,15 @@ internal partial class AppOptions : IValidateOptions<AppOptions>
     public bool DeleteWebhookOnShutdown { get; set; }
 
     public int NotifyAutoDeleteDelay { get; set; } = 60;
+
+    public int BotUserId
+    {
+        get
+        {
+            var token = BotWebhookSecretToken.AsSpan();
+            var separatorIndex = token.IndexOf(':');
+            var userIdSpan = token[..separatorIndex];
+            return int.Parse(userIdSpan);
+        }
+    }
 }

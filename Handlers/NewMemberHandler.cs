@@ -1,13 +1,14 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
 namespace TelegramBot.Handlers;
 
-public class NewMemberHandler : IUpdateHandler, IMessageHandler
+internal class NewMemberHandler : IUpdateHandler, IMessageHandler
 {
     private static ReadOnlySpan<long> EnabledGroupId => [
         -1001212821563, // @kancollekure
@@ -16,13 +17,15 @@ public class NewMemberHandler : IUpdateHandler, IMessageHandler
 
     private readonly ITelegramBotClient _client;
     private readonly IMemoryCache _cache;
+    private readonly IOptions<AppOptions> _options;
     private readonly ILogger _logger;
 
-    public NewMemberHandler(ITelegramBotClient client,
-        IMemoryCache cache, ILogger<NewMemberHandler> logger)
+    public NewMemberHandler(ITelegramBotClient client, IMemoryCache cache,
+        IOptions<AppOptions> options,  ILogger<NewMemberHandler> logger)
     {
         _client = client;
         _cache = cache;
+        _options = options;
         _logger = logger;
     }
 
@@ -149,7 +152,7 @@ public class NewMemberHandler : IUpdateHandler, IMessageHandler
             {
                 _logger.LogWarning("Get new member cached message is null.");
             }
-            else if (cachedMessage.Text?.StartsWith("致新来的") == true)
+            else if (cachedMessage.From?.Id == _options.Value.BotUserId)
             {
                 if (!string.Equals(message.Text, "SkywalkerJi", StringComparison.InvariantCultureIgnoreCase))
                 {

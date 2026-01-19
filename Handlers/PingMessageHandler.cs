@@ -5,7 +5,7 @@ using Telegram.Bot.Types.Enums;
 
 namespace TelegramBot.Handlers;
 
-public class PingMessageHandler : IMessageHandler
+internal class PingMessageHandler : IMessageHandler
 {
     private readonly ITelegramBotClient _client;
     private readonly ILogger<PingMessageHandler> _logger;
