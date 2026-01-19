@@ -7,6 +7,11 @@ namespace TelegramBot.Handlers;
 
 internal class BanLeftMemberMessageHandler : IMessageHandler
 {
+    private static ReadOnlySpan<long> EnabledGroupId => [
+        -1001212821563, // @kancollekure
+        -1003497026147, // 8956 Bot Test Group
+    ];
+
     private readonly ITelegramBotClient _client;
     private readonly IOptions<AppOptions> _options;
     private readonly ILogger<BanLeftMemberMessageHandler> _logger;
@@ -56,7 +61,7 @@ internal class BanLeftMemberMessageHandler : IMessageHandler
 
     public async ValueTask<bool> Handle(Message message)
     {
-        if (message.Chat.Username != "kancollekure") return false;
+        if (!EnabledGroupId.Contains(message.Chat.Id)) return false;
 
         if (message.From is null) return true;
         if (message.ReplyToMessage is not null) return true;

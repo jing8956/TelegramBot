@@ -44,8 +44,11 @@ builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.Serializer
 
 builder.Services.AddMemoryCache();
 
-builder.Services.AddSingleton<IMessageHandler, ReplayStickerFileMessageHandler>();
-builder.Services.AddSingleton<IUpdateHandler, MessageUpdateHandler>();
+builder.Services.AddScoped<IMessageHandler, NewMemberHandler>();
+builder.Services.AddScoped<IMessageHandler, ReplayStickerFileMessageHandler>();
+
+builder.Services.AddScoped<IUpdateHandler, NewMemberHandler>();
+builder.Services.AddScoped<IUpdateHandler, MessageUpdateHandler>();
 
 builder.Services.AddSingleton<GracefulShutdownLock>();
 builder.Services.AddSingleton<Worker>();
