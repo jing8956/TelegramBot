@@ -52,8 +52,8 @@ internal class NewMemberHandler : IUpdateHandler, IMessageHandler
         await _client.BanChatMember(chat, from.Id, untilDate, revokeMessages: true).ConfigureAwait(false);
 
         var banMessage = await _client.SendMessage(chat, $"""
-            已将 {fromName} 送往田母星。
-            """).ConfigureAwait(false);
+            已将 [{fromName}](tg://user?id={from.Id}) 送往田母星。
+            """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
         await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
         await _client.DeleteMessage(chat, banMessage.Id).ConfigureAwait(false);
     }
@@ -81,10 +81,10 @@ internal class NewMemberHandler : IUpdateHandler, IMessageHandler
                 {
                     entity.Priority = CacheItemPriority.NeverRemove;
                     return _client.SendMessage(chat, $"""
-                        致新来的 [{fromName}](tg://user?id={from.Id})，请回答以下问题：
+                        致新来的 [{fromName}](tg://user?id={from.Id}) ，请回答以下问题：
                         *你群记者的 ID 是什么？*
                         如果未能在 {delay} 秒内在群内发送正确答案，您会被送去见田中之母。
-                        """);
+                        """, parseMode: ParseMode.MarkdownV2);
                 }).ConfigureAwait(false);
 
             if (_logger.IsEnabled(LogLevel.Debug))
