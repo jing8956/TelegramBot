@@ -23,7 +23,7 @@ internal partial class AppOptions : IValidateOptions<AppOptions>
     {
         get
         {
-            var token = BotWebhookSecretToken.AsSpan();
+            var token = BotToken.AsSpan();
             var separatorIndex = token.IndexOf(':');
             var userIdSpan = token[..separatorIndex];
             return long.Parse(userIdSpan);
