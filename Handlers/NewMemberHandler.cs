@@ -72,7 +72,7 @@ internal class NewMemberHandler : IUpdateHandler, IMessageHandler
         
         try
         {
-            const int delay = 30;
+            const int delay = 60;
             var fromName = GetNewMemberName(from);
 
             var cacheKey = $"NewMember_{chat.Id}_{from.Id}";
@@ -111,6 +111,8 @@ internal class NewMemberHandler : IUpdateHandler, IMessageHandler
                     if (_cache.TryGetValue<Message>(cacheKey, out var message))
                     {
                         if (message is null) return true;
+                        if (message.From?.Id != _options.Value.BotUserId) return true;
+
                         await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
                         await BanMember(chat, from, fromName).ConfigureAwait(false);
                     }
