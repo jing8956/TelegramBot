@@ -136,7 +136,12 @@ public class NewMemberHandler : IUpdateHandler, IMessageHandler
         var from = message.From;
 
         var cacheKey = $"NewMember_{chat.Id}_{from.Id}";
-        var cachedMessage = _cache.GetOrCreate(cacheKey, entity => message);
+        var cachedMessage = _cache.GetOrCreate(cacheKey,
+            entity =>
+            {
+                entity.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(3);
+                return message;
+            });
 
         try
         {
