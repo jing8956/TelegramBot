@@ -105,7 +105,8 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
                     entity.Priority = CacheItemPriority.NeverRemove;
                     return _client.SendMessage(chat, $"""
                         致新来的 [{fromName}](tg://user?id={from.Id}) ，请回答以下问题：
-                        *你群记者的 ID 是什么？*
+                        *你游动画标题第二季标题数字是？*
+                        提示选项：1949、1973、1944、1937。
                         如果未能在 {delay} 秒内在群内发送正确答案，您会被送去见田中之母。
                         """, parseMode: ParseMode.MarkdownV2);
                 }).ConfigureAwait(false);
@@ -156,7 +157,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
     }
 
     private static readonly SearchValues<string> _answers = SearchValues.Create([
-        "SkywalkerJi", "@SkywalkerJi", "Skywalker Ji"
+        "1944"
     ], StringComparison.OrdinalIgnoreCase);
 
     public async ValueTask<bool> Handle(Message message)
