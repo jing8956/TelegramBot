@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
@@ -154,6 +155,10 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         return true;
     }
 
+    private static readonly SearchValues<string> _answers = SearchValues.Create([
+        "SkywalkerJi", "@SkywalkerJi", "Skywalker Ji"
+    ], StringComparison.InvariantCultureIgnoreCase);
+
     public async ValueTask<bool> Handle(Message message)
     {
         var chat = message.Chat;
@@ -182,8 +187,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
                 var deleteChallangeMessage = _client.DeleteMessage(chat, cachedMessage.Id);
                 Task task2;
 
-                if (!string.Equals(message.Text, "SkywalkerJi", StringComparison.InvariantCultureIgnoreCase)
-                    && string.Equals(message.Text, "Skywalker Ji", StringComparison.InvariantCultureIgnoreCase))
+                if (message.Text is not null && !_answers.Contains(message.Text))
                 {
                     var fromName = GetNewMemberName(from);
                     task2 = Task.WhenAll(
