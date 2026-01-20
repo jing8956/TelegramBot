@@ -139,7 +139,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         
         try
         {
-            const int delay = 60;
+            const int delay = 5;
             var fromName = GetNewMemberName(from);
 
             var cacheKey = $"NewMember_{chat.Id}_{from.Id}";
@@ -151,7 +151,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
                         致新来的 [{fromName}](tg://user?id={from.Id}) ，请回答以下问题：
                         *你游动画标题第二季标题数字是？*
                         提示选项：1949、1973、1944、1937。
-                        如果未能在 __{delay}__ 秒内在群内发送正确答案，您会被送去见田中之母。
+                        如果未能在 __{delay}__ 分钟内在群内发送正确答案，您会被送去见田中之母。
                         """, parseMode: ParseMode.MarkdownV2);
                 }).ConfigureAwait(false);
 
@@ -174,7 +174,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
                 }
                 else
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(delay)).ConfigureAwait(false);
+                    await Task.Delay(TimeSpan.FromMinutes(delay)).ConfigureAwait(false);
 
                     if (_cache.TryGetValue<Message>(cacheKey, out var message))
                     {
