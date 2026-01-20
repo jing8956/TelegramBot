@@ -8,8 +8,13 @@ using Telegram.Bot.Types.Enums;
 
 namespace TelegramBot.Handlers;
 
-internal class NewMemberHandler : IUpdateHandler, IMessageHandler
+internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 {
+    // private static readonly FrozenDictionary<long, object> _challangeQuestions =
+    //     FrozenDictionary.Create([
+    //         new KeyValuePair<long, object>(-1001212821563, new object()),
+    //         new KeyValuePair<long, object>(-1003497026147, new object())
+    //     ]);
     private static ReadOnlySpan<long> EnabledGroupId => [
         -1001212821563, // @kancollekure
         -1003497026147, // 8956 Bot Test Group
@@ -29,13 +34,20 @@ internal class NewMemberHandler : IUpdateHandler, IMessageHandler
         _logger = logger;
     }
 
-    private static string GetNewMemberName(User user)
+    private static StringBuilder GetMemberName(User user)
     {
         var name = new StringBuilder(user.FirstName);
         if (user.LastName is not null)
         {
             name.Append($" {user.LastName}");
         }
+
+        return name;
+    }
+
+    private static string GetNewMemberName(User user)
+    {
+        var name = GetMemberName(user);
 
         if (name.Length >= 3)
         {
@@ -46,16 +58,26 @@ internal class NewMemberHandler : IUpdateHandler, IMessageHandler
         return name.ToString();
     }
 
-    private async ValueTask BanMember(Chat chat, User from, string fromName)
+    private async Task BanMember(Chat chat, User from, string fromName)
     {
         var untilDate = DateTime.UtcNow.AddHours(12);
         await _client.BanChatMember(chat, from.Id, untilDate, revokeMessages: true).ConfigureAwait(false);
 
-        var banMessage = await _client.SendMessage(chat, $"""
+        var message = await _client.SendMessage(chat, $"""
             已将 [{fromName}](tg://user?id={from.Id}) 送往田母星。
             """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
         await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-        await _client.DeleteMessage(chat, banMessage.Id).ConfigureAwait(false);
+        await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
+    }
+
+    private async Task ChallangeSucceed(Chat chat, User from)
+    {
+        var name = GetMemberName(from);
+        var message = await _client.SendMessage(chat, $"""
+            恭喜 [{name}](tg://user?id={from.Id}) 验证通过。
+            """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
+        await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+        await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
     }
 
     public async ValueTask<bool> Handle(Update update)
@@ -156,13 +178,22 @@ internal class NewMemberHandler : IUpdateHandler, IMessageHandler
             }
             else if (cachedMessage.From?.Id == _options.Value.BotUserId)
             {
+                _cache.Remove(cacheKey);
+                var deleteChallangeMessage = _client.DeleteMessage(chat, cachedMessage.Id);
+                Task task2;
+
                 if (!string.Equals(message.Text, "SkywalkerJi", StringComparison.InvariantCultureIgnoreCase))
                 {
                     var fromName = GetNewMemberName(from);
-                    await BanMember(chat, from, fromName).ConfigureAwait(false);
+                    task2 = BanMember(chat, from, fromName);
+                }
+                else
+                {
+                    task2 = ChallangeSucceed(chat, from);
                 }
 
-                _cache.Remove(cacheKey);
+                await Task.WhenAll(deleteChallangeMessage, task2);
+
                 return true;
             }
         }
