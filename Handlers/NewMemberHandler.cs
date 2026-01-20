@@ -157,7 +157,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 
     private static readonly SearchValues<string> _answers = SearchValues.Create([
         "SkywalkerJi", "@SkywalkerJi", "Skywalker Ji"
-    ], StringComparison.InvariantCultureIgnoreCase);
+    ], StringComparison.OrdinalIgnoreCase);
 
     public async ValueTask<bool> Handle(Message message)
     {
