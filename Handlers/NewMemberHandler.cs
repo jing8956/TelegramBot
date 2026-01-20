@@ -35,12 +35,24 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         _logger = logger;
     }
 
+    private static SearchValues<char> enscapeChars = SearchValues.Create([
+      '\\', '`', '_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!'
+    ]);
+
     private static StringBuilder GetMemberName(User user)
     {
         var name = new StringBuilder(user.FirstName);
         if (user.LastName is not null)
         {
             name.Append($" {user.LastName}");
+        }
+
+        for (int i = 0; i < name.Length; i++)
+        {
+            if (enscapeChars.Contains(name[i]))
+            {
+                name.Insert(i++, '\\');
+            }
         }
 
         return name;
@@ -50,10 +62,42 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
     {
         var name = GetMemberName(user);
 
-        if (name.Length >= 3)
+        if (name.Length == 0) return string.Empty;
+        if (name.Length == 1) return name.ToString();
+        if (name.Length == 2) return name.ToString();
+
+        if (name[0] == '\\')
         {
-            name.Insert(1, "||");
-            name.Insert(name.Length - 1, "||");
+            if (name.Length == 3) return name.ToString();
+
+            if (enscapeChars.Contains(name[^1]))
+            {
+                if (name.Length == 4) return name.ToString();
+
+                name.Insert(2, "||");
+                name.Insert(name.Length - 2, "||");
+            }
+            else
+            {
+                name.Insert(2, "||");
+                name.Insert(name.Length - 1, "||");
+            }
+            
+        }
+        else 
+        {
+            if (enscapeChars.Contains(name[^1]))
+            {
+                if (name.Length == 3) return name.ToString();
+
+                name.Insert(1, "||");
+                name.Insert(name.Length - 2, "||");
+            }
+            else
+            {
+                name.Insert(1, "||");
+                name.Insert(name.Length - 1, "||");
+            }
         }
 
         return name.ToString();
@@ -65,7 +109,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         await _client.BanChatMember(chat, from.Id, untilDate, revokeMessages: true).ConfigureAwait(false);
 
         var message = await _client.SendMessage(chat, $"""
-            已将 [{fromName}](tg://user?id={from.Id}) 送往田母星。
+            已将 [{fromName}](tg://user?id={from.Id}) 送往田中母星。
             """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
         await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
         await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
@@ -107,7 +151,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
                         致新来的 [{fromName}](tg://user?id={from.Id}) ，请回答以下问题：
                         *你游动画标题第二季标题数字是？*
                         提示选项：1949、1973、1944、1937。
-                        如果未能在 {delay} 秒内在群内发送正确答案，您会被送去见田中之母。
+                        如果未能在 __{delay}__ 秒内在群内发送正确答案，您会被送去见田中之母。
                         """, parseMode: ParseMode.MarkdownV2);
                 }).ConfigureAwait(false);
 
