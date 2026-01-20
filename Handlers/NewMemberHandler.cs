@@ -182,7 +182,8 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
                 var deleteChallangeMessage = _client.DeleteMessage(chat, cachedMessage.Id);
                 Task task2;
 
-                if (!string.Equals(message.Text, "SkywalkerJi", StringComparison.InvariantCultureIgnoreCase))
+                if (!string.Equals(message.Text, "SkywalkerJi", StringComparison.InvariantCultureIgnoreCase)
+                    && string.Equals(message.Text, "Skywalker Ji", StringComparison.InvariantCultureIgnoreCase))
                 {
                     var fromName = GetNewMemberName(from);
                     task2 = Task.WhenAll(
