@@ -52,6 +52,7 @@ builder.Services.AddScoped<IUpdateHandler, NewMemberHandler>();
 builder.Services.AddScoped<IUpdateHandler, MessageUpdateHandler>();
 
 builder.Services.AddSingleton<GracefulShutdownLock>();
+builder.WebHost.UseShutdownTimeout(TimeSpan.FromMinutes(5));
 builder.Services.AddSingleton<Worker>();
 
 builder.Services.AddHostedService(static provider => provider.GetRequiredService<Worker>());

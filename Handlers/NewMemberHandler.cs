@@ -185,7 +185,10 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
                 if (!string.Equals(message.Text, "SkywalkerJi", StringComparison.InvariantCultureIgnoreCase))
                 {
                     var fromName = GetNewMemberName(from);
-                    task2 = BanMember(chat, from, fromName);
+                    task2 = Task.WhenAll(
+                        _client.DeleteMessage(chat, message.Id),
+                        BanMember(chat, from, fromName)
+                    );
                 }
                 else
                 {

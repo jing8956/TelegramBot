@@ -50,12 +50,19 @@ internal class Worker : IHostedService
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        var progress = new GracefulShutdownProgress(_logger);
-        await _shutdownLock.GracefulShutdown(progress, cancellationToken).ConfigureAwait(false);
-
-        if (_options.Value.DeleteWebhookOnShutdown)
+        try
         {
-            await _client.DeleteWebhook(cancellationToken: cancellationToken).ConfigureAwait(false);
+            var progress = new GracefulShutdownProgress(_logger);
+            await _shutdownLock.GracefulShutdown(progress, cancellationToken).ConfigureAwait(false);
+
+            if (_options.Value.DeleteWebhookOnShutdown)
+            {
+                await _client.DeleteWebhook(cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Shutdown failed.");
         }
     }
     #endregion
