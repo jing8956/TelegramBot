@@ -45,7 +45,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         var message = await _client.SendMessage(chat, $"""
             已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
             """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
-        await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+        await Task.Delay(TimeSpan.FromSeconds(15)).ConfigureAwait(false);
         await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
     }
 
@@ -69,7 +69,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         var message = await _client.SendMessage(chat, $"""
             恭喜 [{name}](tg://user?id={from.Id}) 验证通过，用时 {duration.ToString(durationFormat)}。
             """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
-        await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+        await Task.Delay(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
         await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
     }
 
