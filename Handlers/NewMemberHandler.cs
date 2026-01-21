@@ -139,6 +139,8 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         if (!EnabledGroupId.Contains(chat.Id)) return false;
 
         if (message.From is null) return false;
+        if (message.NewChatMembers != null) return false;
+
         var from = message.From;
 
         try
