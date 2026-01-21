@@ -60,10 +60,10 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 
         var durationFormat = duration switch
         {
-            var d when d.Days != 0 => @"d\ \天\ h\ \时\ m\ \分\ s\.ff\ \秒",
-            var d when d.Hours != 0 => @"h\ \时\ m\ \分\ s\.ff\ \秒",
-            var d when d.Minutes != 0 => @"m\ \分\ s\.ff\ \秒",
-            _ => @"s\.ff\ \秒"
+            var d when d.Days != 0 => @"d\ \天\ h\ \时\ m\ \分\ s\\\.ff\ \秒",
+            var d when d.Hours != 0 => @"h\ \时\ m\ \分\ s\\\.ff\ \秒",
+            var d when d.Minutes != 0 => @"m\ \分\ s\\\.ff\ \秒",
+            _ => @"s\\\.ff\ \秒"
         };
 
         var message = await _client.SendMessage(chat, $"""
