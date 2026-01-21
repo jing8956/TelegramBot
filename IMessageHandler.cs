@@ -1,6 +1,6 @@
 using Telegram.Bot.Types;
 
-namespace TelegramBot.Handlers;
+namespace TelegramBot;
 
 internal interface IMessageHandler
 {

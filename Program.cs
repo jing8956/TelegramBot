@@ -6,6 +6,7 @@ using Telegram.Bot.Types;
 using TelegramBot;
 using TelegramBot.Authentication;
 using TelegramBot.Handlers;
+using TelegramBot.Services;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -42,7 +43,7 @@ builder.Services.AddHttpClient(nameof(ITelegramBotClient))
 
 builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.SerializerOptions);
 
-builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<NewMemberChallengeService>();
 
 builder.Services.AddScoped<IMessageHandler, NewMemberHandler>();
 builder.Services.AddScoped<IMessageHandler, BanLeftMemberMessageHandler>();
@@ -52,11 +53,10 @@ builder.Services.AddScoped<IMessageHandler, PingMessageHandler>();
 builder.Services.AddScoped<IUpdateHandler, NewMemberHandler>();
 builder.Services.AddScoped<IUpdateHandler, MessageUpdateHandler>();
 
-builder.Services.AddSingleton<GracefulShutdownLock>();
-builder.WebHost.UseShutdownTimeout(TimeSpan.FromMinutes(5));
 builder.Services.AddSingleton<Worker>();
-
 builder.Services.AddHostedService(static provider => provider.GetRequiredService<Worker>());
+
+builder.WebHost.UseShutdownTimeout(TimeSpan.FromMinutes(10));
 
 builder.Services.AddAuthentication()
    .AddScheme<HeaderAuthenticationSchemeOptions, HeaderAuthenticationHandler>("Telegram", static options =>
@@ -77,12 +77,7 @@ app.UseAuthorization();
 
 app.MapPost("/bot", static ([FromServices] Worker worker, [FromBody] Update update) =>
 {
-    if (!worker.OnUpdate(update))
-    {
-        // Worker is stopping
-        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-    }
-    return Results.Ok();
+    return worker.OnUpdate(update);
 }).RequireAuthorization(static builder => builder.AddAuthenticationSchemes("Telegram").RequireAuthenticatedUser());
 
 app.Run();

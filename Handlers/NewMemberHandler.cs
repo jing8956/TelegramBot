@@ -1,11 +1,10 @@
 using System.Buffers;
-using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
+using TelegramBot.Extensions;
+using TelegramBot.Services;
 
 namespace TelegramBot.Handlers;
 
@@ -22,108 +21,56 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
     ];
 
     private readonly ITelegramBotClient _client;
-    private readonly IMemoryCache _cache;
-    private readonly IOptions<AppOptions> _options;
+    private readonly NewMemberChallengeService _challengeService;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger _logger;
 
-    public NewMemberHandler(ITelegramBotClient client, IMemoryCache cache,
-        IOptions<AppOptions> options,  ILogger<NewMemberHandler> logger)
+    public NewMemberHandler(ITelegramBotClient client, NewMemberChallengeService challengeService,
+        TimeProvider timeProvider, ILogger<NewMemberHandler> logger)
     {
         _client = client;
-        _cache = cache;
-        _options = options;
+        _challengeService = challengeService;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
-    private static SearchValues<char> enscapeChars = SearchValues.Create([
-      '\\', '`', '_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!'
-    ]);
-
-    private static StringBuilder GetMemberName(User user)
+    private async Task BanMember(Chat chat, User from)
     {
-        var name = new StringBuilder(user.FirstName);
-        if (user.LastName is not null)
-        {
-            name.Append($" {user.LastName}");
-        }
+        var spoilerName = from.GetSpoilerName();
 
-        for (int i = 0; i < name.Length; i++)
-        {
-            if (enscapeChars.Contains(name[i]))
-            {
-                name.Insert(i++, '\\');
-            }
-        }
-
-        return name;
-    }
-
-    private static string GetNewMemberName(User user)
-    {
-        var name = GetMemberName(user);
-
-        if (name.Length == 0) return string.Empty;
-        if (name.Length == 1) return name.ToString();
-        if (name.Length == 2) return name.ToString();
-
-        if (name[0] == '\\')
-        {
-            if (name.Length == 3) return name.ToString();
-
-            if (enscapeChars.Contains(name[^1]))
-            {
-                if (name.Length == 4) return name.ToString();
-
-                name.Insert(2, "||");
-                name.Insert(name.Length - 2, "||");
-            }
-            else
-            {
-                name.Insert(2, "||");
-                name.Insert(name.Length - 1, "||");
-            }
-            
-        }
-        else 
-        {
-            if (enscapeChars.Contains(name[^1]))
-            {
-                if (name.Length == 3) return name.ToString();
-
-                name.Insert(1, "||");
-                name.Insert(name.Length - 2, "||");
-            }
-            else
-            {
-                name.Insert(1, "||");
-                name.Insert(name.Length - 1, "||");
-            }
-        }
-
-        return name.ToString();
-    }
-
-    private async Task BanMember(Chat chat, User from, string fromName)
-    {
         var untilDate = DateTime.UtcNow.AddHours(12);
+        // revokeMessages：**被移除的用户**无法回看被踢出前的历史消息记录。所以需要自行解决 SPAM 拼网速的问题。
         await _client.BanChatMember(chat, from.Id, untilDate, revokeMessages: true).ConfigureAwait(false);
 
         var message = await _client.SendMessage(chat, $"""
-            已将 [{fromName}](tg://user?id={from.Id}) 送往田中母星。
+            已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
             """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
         await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
         await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
     }
 
-    private async Task ChallangeSucceed(Chat chat, User from)
+    private async Task ChallangeSucceed(Chat chat, User from, TimeSpan duration)
     {
-        var name = GetMemberName(from);
+        var name = from.GetName();
+
+        var durationFormat = duration switch
+        {
+            var d when d.Days != 0 => "d 天 h 时 m 分 s 秒",
+            var d when d.Hours != 0 => "h 时 m 分 s 秒",
+            var d when d.Minutes != 0 => "m 分 s 秒",
+            _ => "s 秒"
+        };
+
         var message = await _client.SendMessage(chat, $"""
-            恭喜 [{name}](tg://user?id={from.Id}) 验证通过。
+            恭喜 [{name}](tg://user?id={from.Id}) 验证通过，用时 {duration.ToString(durationFormat)}。
             """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
         await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
         await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
     }
+
+    private static readonly SearchValues<string> _answers = SearchValues.Create([
+        "1944"
+    ], StringComparison.OrdinalIgnoreCase);
 
     public async ValueTask<bool> Handle(Update update)
     {
@@ -139,56 +86,42 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         
         try
         {
-            const int delay = 5;
-            var fromName = GetNewMemberName(from);
+            var record = _challengeService.GetRecord(chat, from);
 
-            var cacheKey = $"NewMember_{chat.Id}_{from.Id}";
-            var cachedMessage = await _cache.GetOrCreateAsync(
-                cacheKey, entity =>
-                {
-                    entity.Priority = CacheItemPriority.NeverRemove;
-                    return _client.SendMessage(chat, $"""
-                        致新来的 [{fromName}](tg://user?id={from.Id}) ，请回答以下问题：
-                        *你游动画标题第二季标题数字是？*
-                        提示选项：1949、1973、1944、1937。
-                        如果未能在 __{delay}__ 分钟内在群里发送正确答案，您会被送去见田中之母。
-                        """, parseMode: ParseMode.MarkdownV2);
-                }).ConfigureAwait(false);
+            const int delay = 5;
+            var spoilerName = from.GetSpoilerName();
+
+            var challengeMessage = await _client.SendMessage(chat, $"""
+                致新来的 [{spoilerName}](tg://user?id={from.Id}) ，请回答以下问题：
+                *你游动画标题第二季标题数字是？*
+                提示选项：1949、1973、1944、1937。
+                如果未能在 __{delay}__ 分钟内在群里发送正确答案，您会被送去见田中之母。
+                """, parseMode: ParseMode.MarkdownV2);
+
+            var startingTimestamp = _timeProvider.GetTimestamp();
 
             if (_logger.IsEnabled(LogLevel.Debug))
             {
                 var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(Message));
-                var cachedMessageJson = JsonSerializer.Serialize(cachedMessage, typeInfo);
-                _logger.LogDebug("Cached message: '{Json}'.", cachedMessageJson);
+                var json = JsonSerializer.Serialize(challengeMessage, typeInfo);
+                _logger.LogDebug("Cached message: '{Json}'.", json);
             }
 
-            try
+            var answer = await record.WaitAnswer(TimeSpan.FromMinutes(5));
+            var endingTimestamp = _timeProvider.GetTimestamp();
+
+            await _client.DeleteMessage(chat, challengeMessage.Id).ConfigureAwait(false);
+
+            if (answer is null || !_answers.Contains(answer))
             {
-                if (cachedMessage == null)
-                {
-                    _logger.LogWarning("Get new member cached message is null.");
-                }
-                else if (cachedMessage.From?.Id == from.Id)
-                {
-                    await BanMember(chat, from, fromName).ConfigureAwait(false);
-                }
-                else
-                {
-                    await Task.Delay(TimeSpan.FromMinutes(delay)).ConfigureAwait(false);
-
-                    if (_cache.TryGetValue<Message>(cacheKey, out var message))
-                    {
-                        if (message is null) return true;
-                        if (message.From?.Id != _options.Value.BotUserId) return true;
-
-                        await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
-                        await BanMember(chat, from, fromName).ConfigureAwait(false);
-                    }
-                }
+                record.TrySetChallengeResult(false);
+                await BanMember(chat, from).ConfigureAwait(false);
             }
-            finally
+            else
             {
-                _cache.Remove(cacheKey);
+                record.TrySetChallengeResult(true);
+                var duration = _timeProvider.GetElapsedTime(startingTimestamp, endingTimestamp);
+                await ChallangeSucceed(chat, from, duration);
             }
         }
         catch (Exception e)
@@ -200,10 +133,6 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         return true;
     }
 
-    private static readonly SearchValues<string> _answers = SearchValues.Create([
-        "1944"
-    ], StringComparison.OrdinalIgnoreCase);
-
     public async ValueTask<bool> Handle(Message message)
     {
         var chat = message.Chat;
@@ -212,41 +141,14 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         if (message.From is null) return false;
         var from = message.From;
 
-        var cacheKey = $"NewMember_{chat.Id}_{from.Id}";
-        var cachedMessage = _cache.GetOrCreate(cacheKey,
-            entity =>
-            {
-                entity.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(3);
-                return message;
-            });
-
         try
         {
-            if (cachedMessage is null)
+            var record = _challengeService.GetRecord(chat, from);
+            var answer = message.Text;
+
+            if (!await record.WaitChallenge(answer, TimeSpan.FromSeconds(10)))
             {
-                _logger.LogWarning("Get new member cached message is null.");
-            }
-            else if (cachedMessage.From?.Id == _options.Value.BotUserId)
-            {
-                _cache.Remove(cacheKey);
-                var deleteChallangeMessage = _client.DeleteMessage(chat, cachedMessage.Id);
-                Task task2;
-
-                if (message.Text is not null && !_answers.Contains(message.Text))
-                {
-                    var fromName = GetNewMemberName(from);
-                    task2 = Task.WhenAll(
-                        _client.DeleteMessage(chat, message.Id),
-                        BanMember(chat, from, fromName)
-                    );
-                }
-                else
-                {
-                    task2 = ChallangeSucceed(chat, from);
-                }
-
-                await Task.WhenAll(deleteChallangeMessage, task2);
-
+                await _client.DeleteMessage(chat, message.Id);
                 return true;
             }
         }

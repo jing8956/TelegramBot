@@ -31,7 +31,8 @@ internal class GracefulShutdownLock
         Interlocked.Decrement(ref _remainingToComplete);
     }
 
-    public async ValueTask GracefulShutdown(IProgress<long> progress, CancellationToken cancellationToken = default)
+    public async ValueTask GracefulShutdown<T>(T progress, CancellationToken cancellationToken = default)
+        where T : IProgress<long>
     {
         var lockTaken = false;
         try
