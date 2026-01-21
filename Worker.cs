@@ -4,34 +4,28 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Types;
+using TelegramBot.Caching;
 
 namespace TelegramBot;
 
-internal class Worker : IHostedService
+internal partial class Worker : IHostedService
 {
-    private readonly struct ProcessRecord
-    {
-        public Task? Task { get; init; }
-        public long LastAccessed { get; init; }
-    }
 
-    private long _lastExpirationScan;
-    private readonly ConcurrentDictionary<long, ProcessRecord> _dictionary = new();
     private readonly GracefulShutdownLock _shutdownLock = new();
+    private readonly ISlidingCache<Key, Task?> _cache;
 
     private readonly ITelegramBotClient _client;
     private readonly IEnumerable<IUpdateHandler> _handlers;
 
-    private readonly TimeProvider _timeProvider;
     private readonly IOptions<AppOptions> _options;
     private readonly ILogger<Worker> _logger;
 
-    public Worker(ITelegramBotClient client, IEnumerable<IUpdateHandler> handlers,
-        TimeProvider timeProvider, IOptions<AppOptions> options, ILogger<Worker> logger)
+    public Worker(ISlidingCacheFactory cacheFactory, ITelegramBotClient client,
+        IEnumerable<IUpdateHandler> handlers, IOptions<AppOptions> options, ILogger<Worker> logger)
     {
+        _cache = cacheFactory.Create<Key, Task?>();
         _client = client;
         _handlers = handlers;
-        _timeProvider = timeProvider;
         _options = options;
         _logger = logger;
     }
@@ -106,11 +100,11 @@ internal class Worker : IHostedService
         return;
     }
 
-    private Task? StartProcess(Update update)
+    private Task? StartProcess(Key key)
     {
         if (!_shutdownLock.Enter()) return null;
 
-        return ProcessUpdate(update).ContinueWith(
+        return ProcessUpdate(key.Update).ContinueWith(
             static (_, state) =>
             {
                 ((GracefulShutdownLock)state!).Exit();
@@ -119,66 +113,15 @@ internal class Worker : IHostedService
 
     public async Task<IResult> OnUpdate(Update update)
     {
-        var record = _dictionary.AddOrUpdate(update.Id,
-            addValueFactory: static (updateId, argument) =>
-            {
-                var (worker, update) = argument;
+        var key = new Key() { Update = update };
 
-                return new ProcessRecord()
-                {
-                    Task = worker.StartProcess(update),
-                    LastAccessed = worker._timeProvider.GetTimestamp()
-                };
-            },
-            updateValueFactory: static (updateId, record, argument) =>
-            {
-                var (worker, update) = argument;
-                return new ProcessRecord()
-                {
-                    Task = record.Task,
-                    LastAccessed = worker._timeProvider.GetTimestamp()
-                };
-            }, (this, update));
+        var task = _cache.GetOrCreate(key, StartProcess);
 
-        if (record.Task is null)
+        if (task is null)
         {
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
-        StartScanForExpiredItemsIfNeeded();
-
         return Results.NoContent();
-    }
-
-    // https://source.dot.net/#Microsoft.Extensions.Caching.Memory/MemoryCache.cs,387
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void StartScanForExpiredItemsIfNeeded()
-    {
-        var now = _timeProvider.GetTimestamp();
-
-        if (TimeSpan.FromMinutes(1) < _timeProvider.GetElapsedTime(_lastExpirationScan, now))
-        {
-            _lastExpirationScan = now;
-            Task.Factory.StartNew(static state => ((Worker)state!).ScanForExpiredItems(), this,
-                CancellationToken.None, TaskCreationOptions.DenyChildAttach, TaskScheduler.Default);
-        }
-    }
-
-    // https://source.dot.net/#Microsoft.Extensions.Caching.Memory/MemoryCache.cs,464
-    private void ScanForExpiredItems()
-    {
-        var now = _lastExpirationScan = _timeProvider.GetTimestamp();
-
-        foreach (var item in _dictionary)
-        {
-            var value = item.Value;
-            var task = value.Task;
-
-            if (_timeProvider.GetElapsedTime(value.LastAccessed, now) > TimeSpan.FromSeconds(10)
-                && task is not null && task.IsCompleted)
-            {
-                _dictionary.TryRemove(item);
-            }
-        }
     }
 }

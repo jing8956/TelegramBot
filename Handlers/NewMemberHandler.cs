@@ -10,11 +10,6 @@ namespace TelegramBot.Handlers;
 
 internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 {
-    // private static readonly FrozenDictionary<long, object> _challangeQuestions =
-    //     FrozenDictionary.Create([
-    //         new KeyValuePair<long, object>(-1001212821563, new object()),
-    //         new KeyValuePair<long, object>(-1003497026147, new object())
-    //     ]);
     private static ReadOnlySpan<long> EnabledGroupId => [
         -1001212821563, // @kancollekure
         -1003497026147, // 8956 Bot Test Group
@@ -45,6 +40,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         var message = await _client.SendMessage(chat, $"""
             已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
             """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
+
         await Task.Delay(TimeSpan.FromSeconds(15)).ConfigureAwait(false);
         await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
     }
@@ -82,13 +78,14 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         if (update.ChatMember is null) return false;
         var chatMember = update.ChatMember;
 
+        var from = chatMember.From;
+        if (from.Id == _client.BotId) return true;
+
         var chat = chatMember.Chat;
         if (!EnabledGroupId.Contains(chat.Id)) return false;
         if (chatMember.OldChatMember.Status != ChatMemberStatus.Left) return false;
         if (chatMember.NewChatMember.Status != ChatMemberStatus.Member) return false;
 
-        var from = chatMember.From;
-        
         try
         {
             var record = _challengeService.GetRecord(chat, from);
@@ -109,7 +106,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
             {
                 var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(Message));
                 var json = JsonSerializer.Serialize(challengeMessage, typeInfo);
-                _logger.LogDebug("Cached message: '{Json}'.", json);
+                _logger.LogDebug("Sent message: '{Json}'.", json);
             }
 
             var answer = await record.WaitAnswer(TimeSpan.FromMinutes(5));

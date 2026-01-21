@@ -1,12 +1,11 @@
-using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using Telegram.Bot.Types;
+using TelegramBot.Caching;
 
 namespace TelegramBot.Services;
 
 internal class NewMemberChallengeService
 {
-    private readonly record struct RecordKey
+    private readonly record struct Key
     {
         public long ChatId { get; init; }
         public long UserId { get; init; }
@@ -16,8 +15,6 @@ internal class NewMemberChallengeService
     {
         private readonly TaskCompletionSource<bool> _challengeSource = new();
         private readonly TaskCompletionSource<string?> _answerSource = new();
-
-        public long LastAccessed { get; set; }
 
         public bool TrySetChallengeResult(bool result) => _challengeSource.TrySetResult(result);
 
@@ -62,71 +59,23 @@ internal class NewMemberChallengeService
         }
     }
 
-    private long _lastExpirationScan;
-    private readonly ConcurrentDictionary<RecordKey, Record> _dictionary = new();
-    private readonly TimeProvider _timeProvider;
+    private readonly ISlidingCache<Key, Record> _cache;
 
-    public NewMemberChallengeService(TimeProvider timeProvider)
+    public NewMemberChallengeService(ISlidingCacheFactory cacheFactory)
     {
-        _timeProvider = timeProvider;
+        _cache = cacheFactory.Create<Key, Record>();
     }
 
     public Record GetRecord(Chat chat, User user) => GetRecord(chat.Id, user.Id);
 
     public Record GetRecord(long chatId, long userId)
     {
-        var key = new RecordKey()
+        var key = new Key()
         {
             ChatId = chatId,
             UserId = userId
         };
 
-        var result = _dictionary.AddOrUpdate(key,
-            addValueFactory: static (_, timeProvider) =>
-            {
-                return new Record()
-                {
-                    LastAccessed = timeProvider.GetTimestamp()
-                };
-            },
-            updateValueFactory: static (_, record, timeProvider) =>
-            {
-                record.LastAccessed = timeProvider.GetTimestamp();
-                return record;
-            }, _timeProvider);
-
-        StartScanForExpiredItemsIfNeeded();
-
-        return result;
-    }
-
-    // https://source.dot.net/#Microsoft.Extensions.Caching.Memory/MemoryCache.cs,387
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void StartScanForExpiredItemsIfNeeded()
-    {
-        var now = _timeProvider.GetTimestamp();
-
-        if (TimeSpan.FromMinutes(1) < _timeProvider.GetElapsedTime(_lastExpirationScan, now))
-        {
-            _lastExpirationScan = now;
-            Task.Factory.StartNew(static state => ((NewMemberChallengeService)state!).ScanForExpiredItems(), this,
-                CancellationToken.None, TaskCreationOptions.DenyChildAttach, TaskScheduler.Default);
-        }
-    }
-
-    // https://source.dot.net/#Microsoft.Extensions.Caching.Memory/MemoryCache.cs,464
-    private void ScanForExpiredItems()
-    {
-        var now = _lastExpirationScan = _timeProvider.GetTimestamp();
-
-        foreach (var item in _dictionary)
-        {
-            var value = item.Value;
-
-            if (_timeProvider.GetElapsedTime(value.LastAccessed, now) > TimeSpan.FromMinutes(10))
-            {
-                _dictionary.TryRemove(item);
-            }
-        }
+        return _cache.GetOrCreate(key, static _ => new Record());
     }
 }

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Types;
+using TelegramBot.Services;
 
 namespace TelegramBot.Handlers;
 
@@ -12,30 +13,19 @@ internal class BanLeftMemberMessageHandler : IMessageHandler
         -1003497026147, // 8956 Bot Test Group
     ];
 
+    private readonly MemberStatusCacheService _cacheService;
+
     private readonly ITelegramBotClient _client;
     private readonly IOptions<AppOptions> _options;
     private readonly ILogger<BanLeftMemberMessageHandler> _logger;
 
-    public BanLeftMemberMessageHandler(ITelegramBotClient client,
-        IOptions<AppOptions> options, ILogger<BanLeftMemberMessageHandler> logger)
+    public BanLeftMemberMessageHandler(MemberStatusCacheService cacheService,
+        ITelegramBotClient client, IOptions<AppOptions> options, ILogger<BanLeftMemberMessageHandler> logger)
     {
         _client = client;
+        _cacheService = cacheService;
         _options = options;
         _logger = logger;
-    }
-
-    private async ValueTask<bool> IsLeftMember(long chatId, long userId)
-    {
-        var member = await _client.GetChatMember(chatId, userId).ConfigureAwait(false);
-
-        if (_logger.IsEnabled(LogLevel.Debug))
-        {
-            var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(ChatMember));
-            var memberJson = JsonSerializer.Serialize(member, typeInfo);
-            _logger.LogDebug("Get member result '{Json}'.", memberJson);
-        }
-
-        return member.Status == Telegram.Bot.Types.Enums.ChatMemberStatus.Left;
     }
 
     private async Task DeleteLeftMemberMessage(long chatId, int messageId)
@@ -61,17 +51,18 @@ internal class BanLeftMemberMessageHandler : IMessageHandler
 
     public async ValueTask<bool> Handle(Message message)
     {
-        if (!EnabledGroupId.Contains(message.Chat.Id)) return false;
-
-        if (message.From is null) return true;
-        if (message.ReplyToMessage is not null) return true;
-
-        var fromUserId = message.From.Id;
         var chatId = message.Chat.Id;
+        if (!EnabledGroupId.Contains(chatId)) return false;
+
+        if (message.From is null) return false;
+        var fromUserId = message.From.Id;
+
+        if (fromUserId == _client.BotId) return false;
+        if (message.ReplyToMessage is not null) return false;
 
         try
         {
-            if (await IsLeftMember(chatId, fromUserId))
+            if (await _cacheService.IsLeftMember(chatId, fromUserId))
             {
                 var task1 = DeleteLeftMemberMessage(chatId, message.Id);
                 var task2 = BanChatMember(chatId, fromUserId);

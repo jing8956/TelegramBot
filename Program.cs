@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using TelegramBot;
 using TelegramBot.Authentication;
+using TelegramBot.Caching;
 using TelegramBot.Handlers;
 using TelegramBot.Services;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
@@ -43,6 +45,9 @@ builder.Services.AddHttpClient(nameof(ITelegramBotClient))
 
 builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.SerializerOptions);
 
+builder.Services.AddSingleton<ISlidingCacheFactory, SlidingCacheFactory>();
+
+builder.Services.AddSingleton<MemberStatusCacheService>();
 builder.Services.AddSingleton<NewMemberChallengeService>();
 
 builder.Services.AddScoped<IMessageHandler, NewMemberHandler>();
