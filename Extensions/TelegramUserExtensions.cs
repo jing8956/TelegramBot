@@ -38,11 +38,12 @@ internal static class TelegramUserExtensions
 
             if (builder.Length <= 2) return builder;
 
-            if (builder[0] == '\\')
+            if (builder[0] == '\\' || char.IsSurrogatePair(builder[0], builder[1]))
             {
                 if (builder.Length == 3) return builder;
 
-                if (_enscapeChars.Contains(builder[^1]))
+                if (_enscapeChars.Contains(builder[^1])
+                    || char.IsSurrogatePair(builder[^2], builder[^1]))
                 {
                     if (builder.Length == 4) return builder;
 
@@ -58,7 +59,8 @@ internal static class TelegramUserExtensions
             }
             else
             {
-                if (_enscapeChars.Contains(builder[^1]))
+                if (_enscapeChars.Contains(builder[^1])
+                    || char.IsSurrogatePair(builder[^2], builder[^1]))
                 {
                     if (builder.Length == 3) return builder;
 
