@@ -96,7 +96,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
             var challengeMessage = await _client.SendMessage(chat, $"""
                 致新来的 [{spoilerName}](tg://user?id={from.Id}) ，立即回答以下问题：
                 *你游动画第二季 Logo 上的年份是？*
-                提示选项：1949、1973、1944、1937，不知道就去 TMDB 翻剧照海报。
+                提示选项：1949、1973、1944、1937，不知道去 TMDB 翻剧照。
                 如果未能在 __{delay}__ 分钟内在群里发送正确答案，您会被送去见田中之母。
                 """, parseMode: ParseMode.MarkdownV2);
 
