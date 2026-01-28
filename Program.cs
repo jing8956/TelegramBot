@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using TelegramBot;
@@ -25,6 +27,29 @@ if (!builder.Environment.IsDevelopment())
             .PersistKeysToStackExchangeRedis(redis);
     }
 }
+
+builder.Logging.AddOpenTelemetry(static logging =>
+{
+    logging.IncludeFormattedMessage = true;
+    logging.IncludeScopes = true;
+});
+
+builder.Services.AddOpenTelemetry()
+    .WithMetrics(static metrics =>
+    {
+        metrics.AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation()
+            .AddRuntimeInstrumentation();
+    })
+    .WithTracing(static tracing =>
+    {
+        tracing.AddHttpClientInstrumentation()
+            .AddAspNetCoreInstrumentation(static options =>
+            {
+                options.Filter = static context => context.Request.Path != "/healthz";
+            });
+    })
+    .UseOtlpExporter();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
