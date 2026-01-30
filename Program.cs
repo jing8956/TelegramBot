@@ -36,19 +36,20 @@ builder.Logging.AddOpenTelemetry(static logging =>
 });
 
 builder.Services.AddOpenTelemetry()
-    .WithMetrics(static metrics =>
+    .WithMetrics(static builder =>
     {
-        metrics.AddAspNetCoreInstrumentation()
-            .AddHttpClientInstrumentation()
-            .AddRuntimeInstrumentation();
+        builder.AddAspNetCoreInstrumentation();
+        builder.AddHttpClientInstrumentation();
+        builder.AddRuntimeInstrumentation();
+        builder.AddMeter("Microsoft.Extensions.Diagnostics.HealthChecks");
     })
-    .WithTracing(static tracing =>
+    .WithTracing(static builder =>
     {
-        tracing.AddHttpClientInstrumentation()
-            .AddAspNetCoreInstrumentation(static options =>
-            {
-                options.Filter = static context => context.Request.Path != "/healthz";
-            });
+        builder.AddHttpClientInstrumentation();
+        builder.AddAspNetCoreInstrumentation(static options =>
+        {
+            options.Filter = static context => context.Request.Path != "/healthz";
+        });
     })
     .UseOtlpExporter();
 
