@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
@@ -10,19 +11,20 @@ namespace TelegramBot;
 
 internal partial class Worker : IHostedService
 {
-
-    private readonly GracefulShutdownLock _shutdownLock = new();
+    private readonly GracefulShutdownLock _shutdownLock;
     private readonly ISlidingCache<Key, Task?> _cache;
 
     private readonly ITelegramBotClient _client;
     private readonly IEnumerable<IUpdateHandler> _handlers;
 
     private readonly IOptions<AppOptions> _options;
-    private readonly ILogger<Worker> _logger;
+    private readonly ILogger _logger;
 
-    public Worker(ISlidingCacheFactory cacheFactory, ITelegramBotClient client,
-        IEnumerable<IUpdateHandler> handlers, IOptions<AppOptions> options, ILogger<Worker> logger)
+    public Worker(IMeterFactory meterFactory, ISlidingCacheFactory cacheFactory,
+        ITelegramBotClient client, IEnumerable<IUpdateHandler> handlers,
+        IOptions<AppOptions> options, ILogger<Worker> logger)
     {
+        _shutdownLock = new GracefulShutdownLock(meterFactory);
         _cache = cacheFactory.Create<Key, Task?>();
         _client = client;
         _handlers = handlers;

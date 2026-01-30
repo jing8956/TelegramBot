@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
@@ -38,6 +37,7 @@ builder.Logging.AddOpenTelemetry(static logging =>
 builder.Services.AddOpenTelemetry()
     .WithMetrics(static builder =>
     {
+        builder.AddMeter(nameof(TelegramBot));
         builder.AddAspNetCoreInstrumentation();
         builder.AddHttpClientInstrumentation();
         builder.AddRuntimeInstrumentation();
