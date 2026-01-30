@@ -42,6 +42,7 @@ builder.Services.AddOpenTelemetry()
         builder.AddHttpClientInstrumentation();
         builder.AddRuntimeInstrumentation();
         builder.AddMeter("Microsoft.Extensions.Diagnostics.HealthChecks");
+        builder.AddMeter("Microsoft.Extensions.Diagnostics.ResourceMonitoring");
     })
     .WithTracing(static builder =>
     {
