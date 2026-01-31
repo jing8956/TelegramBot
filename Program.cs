@@ -15,7 +15,8 @@ using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddResourceUtilizationHealthCheck();
 
 if (!builder.Environment.IsDevelopment())
 {
