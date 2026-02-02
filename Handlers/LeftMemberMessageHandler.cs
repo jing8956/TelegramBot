@@ -158,7 +158,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
                             _logger.LogDebug("Sent message: '{Json}'.", json);
                         }
 
-                        var answerMessage = await record.WaitAnswer(TimeSpan.FromSeconds(5));
+                        var answerMessage = await record.WaitAnswer(TimeSpan.FromSeconds(delay));
                         var endingTimestamp = _timeProvider.GetTimestamp();
 
                         await _client.DeleteMessage(chatId, challengeMessage.Id).ConfigureAwait(false);
