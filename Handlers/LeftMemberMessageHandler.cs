@@ -118,6 +118,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
         var fromUserId = from.Id;
 
         if (fromUserId == _client.BotId) return false;
+        if (fromUserId == 777000) return false; // Telegram 服务通知，从频道发布的消息转发到关联群。
 
         try
         {
