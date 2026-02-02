@@ -109,7 +109,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
                 _logger.LogDebug("Sent message: '{Json}'.", json);
             }
 
-            var answer = await record.WaitAnswer(TimeSpan.FromMinutes(5));
+            var answer = await record.WaitAnswer(TimeSpan.FromMinutes(delay));
             var endingTimestamp = _timeProvider.GetTimestamp();
 
             await _client.DeleteMessage(chat, challengeMessage.Id).ConfigureAwait(false);
@@ -141,7 +141,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         if (!EnabledGroupId.Contains(chat.Id)) return false;
 
         if (message.From is null) return false;
-        if (message.NewChatMembers != null) return false;
+        if (message.NewChatMembers != null) return false; // 开启了入群通知会抢答 Challenge
 
         var from = message.From;
 

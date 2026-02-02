@@ -78,10 +78,11 @@ builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.Serializer
 builder.Services.AddSingleton<ISlidingCacheFactory, SlidingCacheFactory>();
 
 builder.Services.AddSingleton<MemberStatusCacheService>();
+builder.Services.AddSingleton<ChannelCommentChallengeService>();
 builder.Services.AddSingleton<NewMemberChallengeService>();
 
+builder.Services.AddScoped<IMessageHandler, LeftMemberMessageHandler>();
 builder.Services.AddScoped<IMessageHandler, NewMemberHandler>();
-builder.Services.AddScoped<IMessageHandler, BanLeftMemberMessageHandler>();
 builder.Services.AddScoped<IMessageHandler, ReplayStickerFileMessageHandler>();
 builder.Services.AddScoped<IMessageHandler, PingMessageHandler>();
 
