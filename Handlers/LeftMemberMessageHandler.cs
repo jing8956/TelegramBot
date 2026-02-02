@@ -38,6 +38,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
     private Task BanMember(long chatId, long userId)
     {
         var untilDate = DateTime.UtcNow.AddHours(12);
+        // revokeMessages：**被移除的用户**无法回看被踢出前的历史消息记录。所以需要自行解决 SPAM 拼网速的问题。
         return _client.BanChatMember(chatId, userId, untilDate, true);
     }
 
@@ -80,22 +81,6 @@ internal class LeftMemberMessageHandler : IMessageHandler
         var deleteNotifyTask = _client.DeleteMessage(chatId, notifyMessage.Id);
         var deleteAnswerTask = _client.DeleteMessage(chatId, answerMessage.Id);
         await Task.WhenAll(deleteNotifyTask, deleteAnswerTask);
-    }
-
-    private async Task ChallengeFailed(long chatId, User from)
-    {
-        var spoilerName = from.GetSpoilerName();
-
-        var untilDate = DateTime.UtcNow.AddHours(12);
-        // revokeMessages：**被移除的用户**无法回看被踢出前的历史消息记录。所以需要自行解决 SPAM 拼网速的问题。
-        await _client.BanChatMember(chatId, from.Id, untilDate, revokeMessages: true).ConfigureAwait(false);
-
-        var message = await _client.SendMessage(chatId, $"""
-            已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
-            """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
-
-        await Task.Delay(TimeSpan.FromSeconds(15)).ConfigureAwait(false);
-        await _client.DeleteMessage(chatId, message.Id).ConfigureAwait(false);
     }
 
     private static readonly SearchValues<string> _answers = SearchValues.Create([
@@ -168,7 +153,15 @@ internal class LeftMemberMessageHandler : IMessageHandler
                             || !_answers.Contains(answerMessage.Text.Trim()))
                         {
                             record.TrySetChallengeResult(false);
-                            await ChallengeFailed(chatId, from).ConfigureAwait(false);
+                            var banTask = BanMember(chatId, fromUserId);
+                            var deleteMessageTask = _client.DeleteMessage(chatId, message.Id);
+
+                            var notifyTask = _client.SendMessage(chatId, $"""
+                                已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
+                                """, parseMode: ParseMode.MarkdownV2);
+                            var deleteNotifyTask = DeleteNotifyMessage(chatId, notifyTask);
+
+                            await Task.WhenAll(banTask, deleteMessageTask, deleteNotifyTask);
                         }
                         else
                         {
