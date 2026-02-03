@@ -91,7 +91,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
         "漣", "さざなみ", "sazanami", "涟",
         "電", "いなづま", "inazuma", "电", "电酱", "なのです", "nanodesu",
         "五月雨", "さみだれ", "samidare",
-        "大鳳", "たいほう", "taihou", "大风", "平胸拿弩的萝莉",
+        "大鳳", "たいほう", "taihou", "大凤", "平胸拿弩的萝莉",
         "Gotland", "ゴトランド", "哥特兰", "哥特", "鸽特兰", "狗头兰"
     ], StringComparison.OrdinalIgnoreCase);
 
