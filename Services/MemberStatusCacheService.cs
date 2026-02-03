@@ -56,4 +56,15 @@ internal class MemberStatusCacheService
         var status = await GetStatus(chatId, userId).ConfigureAwait(false);
         return status == ChatMemberStatus.Left;
     }
+
+    public void DeleteCache(long chatId, long userId)
+    {
+        var key = new Key()
+        {
+            ChatId = chatId,
+            UserId = userId,
+        };
+
+        _cache.Delete(key, out _);
+    }
 }

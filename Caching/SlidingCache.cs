@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Options;
 
@@ -60,6 +61,20 @@ internal class SlidingCache<Key, Value> : ISlidingCache<Key, Value> where Key : 
         StartScanForExpiredItemsIfNeeded();
 
         return record.Value;
+    }
+
+    public bool Delete(Key key, [MaybeNullWhen(false)] out Value value)
+    {
+        if (_dictionary.Remove(key, out var record))
+        {
+            value = record.Value;
+            return true;
+        }
+        else
+        {
+            value = default;
+            return false;
+        }
     }
 
     // https://source.dot.net/#Microsoft.Extensions.Caching.Memory/MemoryCache.cs,387

@@ -15,22 +15,29 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         -1003497026147, // 8956 Bot Test Group
     ];
 
-    private readonly ITelegramBotClient _client;
+    private readonly MemberStatusCacheService _cacheService;
     private readonly NewMemberChallengeService _challengeService;
+
+    private readonly ITelegramBotClient _client;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger _logger;
 
-    public NewMemberHandler(ITelegramBotClient client, NewMemberChallengeService challengeService,
-        TimeProvider timeProvider, ILogger<NewMemberHandler> logger)
+    public NewMemberHandler(MemberStatusCacheService cacheService, NewMemberChallengeService challengeService,
+        ITelegramBotClient client, TimeProvider timeProvider, ILogger<NewMemberHandler> logger)
     {
-        _client = client;
+        _cacheService = cacheService;
         _challengeService = challengeService;
+
+        _client = client;
         _timeProvider = timeProvider;
         _logger = logger;
     }
 
     private async Task BanMember(Chat chat, User from)
     {
+        var chatId = chat.Id;
+        var userId = from.Id;
+
         var spoilerName = from.GetSpoilerName();
 
         var untilDate = DateTime.UtcNow.AddHours(12);
@@ -43,6 +50,8 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 
         await Task.Delay(TimeSpan.FromSeconds(15)).ConfigureAwait(false);
         await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
+
+        _cacheService.DeleteCache(chatId, userId);
     }
 
     private async Task ChallangeSucceed(Chat chat, User from, TimeSpan duration)
@@ -141,7 +150,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         if (!EnabledGroupId.Contains(chat.Id)) return false;
 
         if (message.From is null) return false;
-        if (message.NewChatMembers != null) return false; // 开启了入群通知会抢答 Challenge
+        if (message.NewChatMembers != null) return false; // 默认开启的入群通知，会抢答 Challenge。
 
         var from = message.From;
 

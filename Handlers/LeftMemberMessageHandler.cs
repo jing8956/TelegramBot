@@ -37,6 +37,8 @@ internal class LeftMemberMessageHandler : IMessageHandler
 
     private Task BanMember(long chatId, long userId)
     {
+        _cacheService.DeleteCache(chatId, userId);
+
         var untilDate = DateTime.UtcNow.AddHours(12);
         // revokeMessages：**被移除的用户**无法回看被踢出前的历史消息记录。所以需要自行解决 SPAM 拼网速的问题。
         return _client.BanChatMember(chatId, userId, untilDate, true);
@@ -74,7 +76,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
 
         var notifyMessage = await _client.SendMessage(chatId, $"""
             恭喜 [{name}](tg://user?id={from.Id}) 验证通过，用时 {duration.ToString(durationFormat)}。
-            ※有效期 12 小时。建议加入频道聊天群，一起聊天吹水。
+            ※有效期 12 小时。建议加入频道聊天群，方便聊天吹水。
             """, parseMode: ParseMode.MarkdownV2, replyParameters: answerMessage).ConfigureAwait(false);
         await Task.Delay(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
 
@@ -107,75 +109,74 @@ internal class LeftMemberMessageHandler : IMessageHandler
 
         try
         {
-            if (await _cacheService.IsLeftMember(chatId, fromUserId))
+            if (!await _cacheService.IsLeftMember(chatId, fromUserId)) return false;
+
+            if (message.ReplyToMessage is null)
             {
-                if (message.ReplyToMessage is null)
+                // Telegram 的 feature，被封禁的群员在封禁时间到期后的短暂时间，能不加群直接往群里发消息。
+                var banTask = BanMember(chatId, fromUserId);
+                var deleteTask = DeleteMessage(chatId, message.Id);
+
+                var notifyTask = _client.SendMessage(chatId, "已删除一条非成员消息。");
+                var deleteNotifyTask = DeleteNotifyMessage(chatId, notifyTask);
+
+                await Task.WhenAll(banTask, deleteTask, deleteNotifyTask).ConfigureAwait(false);
+            }
+            else
+            {
+                var record = _challengeService.GetRecord(chatId, fromUserId);
+
+                if (!record.InterlockedIsChallanged())
                 {
-                    // Telegram 的 feature，被封禁的群员在封禁时间到期后能够不加群直接往群里发消息。
-                    var banTask = BanMember(chatId, fromUserId);
-                    var deleteTask = DeleteMessage(chatId, message.Id);
+                    const int delay = 30;
+                    var spoilerName = from.GetSpoilerName();
 
-                    var notifyTask = _client.SendMessage(chatId, "已删除一条非成员消息。");
-                    var deleteNotifyTask = DeleteNotifyMessage(chatId, notifyTask);
+                    var challengeMessage = await _client.SendMessage(chatId, $"""
+                        致游客 [{spoilerName}](tg://user?id={from.Id}) ，立即回答以下问题：
+                        *任意你游初始舰。*
+                        如果未能在 __{delay}__ 秒内发送正确答案，您会被送去见田中之母。
+                        """, parseMode: ParseMode.MarkdownV2, replyParameters: message);
 
-                    await Task.WhenAll(banTask, deleteTask, deleteNotifyTask).ConfigureAwait(false);
-                }
-                else
-                {
-                    var record = _challengeService.GetRecord(chatId, fromUserId);
+                    var startingTimestamp = _timeProvider.GetTimestamp();
 
-                    if (!record.InterlockedIsChallanged())
+                    if (_logger.IsEnabled(LogLevel.Debug))
                     {
-                        const int delay = 30;
-                        var spoilerName = from.GetSpoilerName();
+                        var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(Message));
+                        var json = JsonSerializer.Serialize(challengeMessage, typeInfo);
+                        _logger.LogDebug("Sent message: '{Json}'.", json);
+                    }
 
-                        var challengeMessage = await _client.SendMessage(chatId, $"""
-                            致游客 [{spoilerName}](tg://user?id={from.Id}) ，立即回答以下问题：
-                            *任意你游初始舰。*
-                            如果未能在 __{delay}__ 秒内发送正确答案，您会被送去见田中之母。
-                            """, parseMode: ParseMode.MarkdownV2, replyParameters: message);
+                    var answerMessage = await record.WaitAnswer(TimeSpan.FromSeconds(delay));
+                    var endingTimestamp = _timeProvider.GetTimestamp();
 
-                        var startingTimestamp = _timeProvider.GetTimestamp();
+                    await _client.DeleteMessage(chatId, challengeMessage.Id).ConfigureAwait(false);
 
-                        if (_logger.IsEnabled(LogLevel.Debug))
-                        {
-                            var typeInfo = JsonBotAPI.Options.GetTypeInfo(typeof(Message));
-                            var json = JsonSerializer.Serialize(challengeMessage, typeInfo);
-                            _logger.LogDebug("Sent message: '{Json}'.", json);
-                        }
+                    if (answerMessage is null || answerMessage.Text is null
+                        || !_answers.Contains(answerMessage.Text.Trim()))
+                    {
+                        record.TrySetChallengeResult(false);
+                        var banTask = BanMember(chatId, fromUserId);
+                        var deleteMessageTask = _client.DeleteMessage(chatId, message.Id);
 
-                        var answerMessage = await record.WaitAnswer(TimeSpan.FromSeconds(delay));
-                        var endingTimestamp = _timeProvider.GetTimestamp();
+                        var notifyTask = _client.SendMessage(chatId, $"""
+                            已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
+                            """, parseMode: ParseMode.MarkdownV2);
+                        var deleteNotifyTask = DeleteNotifyMessage(chatId, notifyTask);
 
-                        await _client.DeleteMessage(chatId, challengeMessage.Id).ConfigureAwait(false);
-
-                        if (answerMessage is null || answerMessage.Text is null
-                            || !_answers.Contains(answerMessage.Text.Trim()))
-                        {
-                            record.TrySetChallengeResult(false);
-                            var banTask = BanMember(chatId, fromUserId);
-                            var deleteMessageTask = _client.DeleteMessage(chatId, message.Id);
-
-                            var notifyTask = _client.SendMessage(chatId, $"""
-                                已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
-                                """, parseMode: ParseMode.MarkdownV2);
-                            var deleteNotifyTask = DeleteNotifyMessage(chatId, notifyTask);
-
-                            await Task.WhenAll(banTask, deleteMessageTask, deleteNotifyTask);
-                        }
-                        else
-                        {
-                            record.TrySetChallengeResult(true);
-                            var duration = _timeProvider.GetElapsedTime(startingTimestamp, endingTimestamp);
-                            await ChallangeSucceed(chatId, from, duration, answerMessage);
-                        }
+                        await Task.WhenAll(banTask, deleteMessageTask, deleteNotifyTask).ConfigureAwait(false);
                     }
                     else
                     {
-                        if (!await record.WaitChallenge(message, TimeSpan.FromSeconds(10)))
-                        {
-                            await _client.DeleteMessage(chatId, message.Id);
-                        }
+                        record.TrySetChallengeResult(true);
+                        var duration = _timeProvider.GetElapsedTime(startingTimestamp, endingTimestamp);
+                        await ChallangeSucceed(chatId, from, duration, answerMessage).ConfigureAwait(false);
+                    }
+                }
+                else
+                {
+                    if (!await record.WaitChallenge(message, TimeSpan.FromSeconds(10)).ConfigureAwait(false))
+                    {
+                        await _client.DeleteMessage(chatId, message.Id).ConfigureAwait(false);
                     }
                 }
             }
