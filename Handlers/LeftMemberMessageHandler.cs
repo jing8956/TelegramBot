@@ -134,7 +134,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
                     var challengeMessage = await _client.SendMessage(chatId, $"""
                         致游客 [{spoilerName}](tg://user?id={from.Id}) ，立即回答以下问题：
                         *任意你游初始舰。*
-                        如果未能在 __{delay}__ 秒内发送正确答案，您会被送去见田中之母。
+                        如果未能在 __{delay}__ 秒内回复正确答案，您会被送去见田中之母。
                         """, parseMode: ParseMode.MarkdownV2, replyParameters: message);
 
                     var startingTimestamp = _timeProvider.GetTimestamp();
