@@ -123,7 +123,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 
             await _client.DeleteMessage(chat, challengeMessage.Id).ConfigureAwait(false);
 
-            if (answer is null || !_answers.Contains(answer))
+            if (answer is null || !_answers.Contains(answer.Trim()))
             {
                 record.TrySetChallengeResult(false);
                 await BanMember(chat, from).ConfigureAwait(false);
