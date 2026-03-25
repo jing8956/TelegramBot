@@ -37,9 +37,9 @@ internal class ReplayStickerFileMessageHandler : IMessageHandler
                 disableContentTypeDetection: true,
                 replyParameters: new ReplyParameters() { MessageId = message.Id },
                 replyMarkup: new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup(
-                    new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton("下载全部")
+                    new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton("下载贴纸包")
                     {
-                        CallbackData = $"download_all:{sticker.SetName}"
+                        CallbackData = $"download_sticker_set"
                     }
                 )
             ).ConfigureAwait(false);

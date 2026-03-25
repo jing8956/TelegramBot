@@ -73,7 +73,7 @@ builder.Services.AddHttpClient(nameof(ITelegramBotClient))
     })
     .AddStandardResilienceHandler();
 
-builder.Services.ConfigureTelegramBot<JsonOptions>(options => options.SerializerOptions);
+builder.Services.ConfigureTelegramBot<JsonOptions>(static options => options.SerializerOptions);
 
 builder.Services.AddSingleton<ISlidingCacheFactory, SlidingCacheFactory>();
 
@@ -87,6 +87,7 @@ builder.Services.AddScoped<IMessageHandler, ReplayStickerFileMessageHandler>();
 builder.Services.AddScoped<IMessageHandler, PingMessageHandler>();
 
 builder.Services.AddScoped<IUpdateHandler, NewMemberHandler>();
+builder.Services.AddScoped<IUpdateHandler, DownloadStickerSetMessageHandler>();
 builder.Services.AddScoped<IUpdateHandler, MessageUpdateHandler>();
 
 builder.Services.AddSingleton<Worker>();
