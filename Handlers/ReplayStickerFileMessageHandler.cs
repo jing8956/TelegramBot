@@ -24,8 +24,9 @@ internal class ReplayStickerFileMessageHandler : IMessageHandler
 
         try
         {
-            var fileId = message.Sticker.FileId;
-            var fileSize = message.Sticker.FileSize ?? 0;
+            var sticker = message.Sticker;
+            var fileId = sticker.FileId;
+            var fileSize = sticker.FileSize ?? 0;
             using var file = new MemoryStream((int)fileSize);
             var fileInfo = await _client.GetInfoAndDownloadFile(fileId, file).ConfigureAwait(false);
 
@@ -37,6 +38,9 @@ internal class ReplayStickerFileMessageHandler : IMessageHandler
                 replyParameters: new ReplyParameters() { MessageId = message.Id },
                 replyMarkup: new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup(
                     new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton("下载全部")
+                    {
+                        CallbackData = $"download_all:{sticker.SetName}"
+                    }
                 )
             ).ConfigureAwait(false);
         }
