@@ -25,7 +25,8 @@ internal class ReplayStickerFileMessageHandler : IMessageHandler
         try
         {
             var fileId = message.Sticker.FileId;
-            using var file = new MemoryStream();
+            var fileSize = message.Sticker.FileSize ?? 0;
+            using var file = new MemoryStream((int)fileSize);
             var fileInfo = await _client.GetInfoAndDownloadFile(fileId, file).ConfigureAwait(false);
 
             file.Position = 0;
@@ -33,7 +34,10 @@ internal class ReplayStickerFileMessageHandler : IMessageHandler
             var inputFile = InputFile.FromStream(file, fileName);
             await _client.SendDocument(chatId, inputFile,
                 disableContentTypeDetection: true,
-                replyParameters: new ReplyParameters() { MessageId = message.Id }
+                replyParameters: new ReplyParameters() { MessageId = message.Id },
+                replyMarkup: new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup(
+                    new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton("下载全部")
+                )
             ).ConfigureAwait(false);
         }
         catch (Exception e)
