@@ -40,7 +40,8 @@ internal class LeftMemberMessageHandler : IMessageHandler
         _cacheService.DeleteCache(chatId, userId);
 
         var untilDate = DateTime.UtcNow.AddHours(12);
-        // revokeMessages：**被移除的用户**无法回看被踢出前的历史消息记录。所以需要自行解决 SPAM 拼网速的问题。
+        // revokeMessages：只是用来让**被移除的用户**无法回看被踢出前的历史消息记录（删除它的消息记录）。
+        // 并非用来删除已经发送的消息，所以需要自行解决 SPAM 拼网速的问题。
         return _client.BanChatMember(chatId, userId, untilDate, true);
     }
 
@@ -110,6 +111,17 @@ internal class LeftMemberMessageHandler : IMessageHandler
         try
         {
             if (!await _cacheService.IsLeftMember(chatId, fromUserId)) return false;
+
+            if (from.IsBot)
+            {
+                // Telegram 现允许用户在群里 at 任何未受邀入群的 bot 向群中发送消息。
+                // 已被滥用向群中发送垃圾消息。可直接删除消息并封禁，无需向群里通知。
+                var banTask = BanMember(chatId, fromUserId);
+                var deleteTask = _client.DeleteMessage(chatId, message.Id);
+
+                await Task.WhenAll(banTask, deleteTask).ConfigureAwait(false);
+                return true;
+            }
 
             if (message.ReplyToMessage is null)
             {
