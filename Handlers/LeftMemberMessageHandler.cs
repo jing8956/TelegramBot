@@ -125,7 +125,8 @@ internal class LeftMemberMessageHandler : IMessageHandler
 
             if (message.ReplyToMessage is null)
             {
-                // Telegram 的 feature，被封禁的群员在封禁时间到期后的短暂时间，能不加群直接往群里发消息。
+                // Telegram 的 feature：被封禁的群员在封禁时间到期后的一定时间，能已非成员身份直接往群里发消息。
+                // 已被滥用向群中发送垃圾消息。可直接删除消息并封禁。
                 var banTask = BanMember(chatId, fromUserId);
                 var deleteTask = DeleteMessage(chatId, message.Id);
 
@@ -136,6 +137,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
             }
             else
             {
+                // 是回复了频道内容的消息。需进行游客挑战验证，验证通过后才能继续发消息。
                 var record = _challengeService.GetRecord(chatId, fromUserId);
 
                 if (!record.InterlockedIsChallanged())
