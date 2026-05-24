@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Text.Json;
 using Telegram.Bot;
+using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using TelegramBot.Extensions;
@@ -45,10 +46,18 @@ internal class LeftMemberMessageHandler : IMessageHandler
         return _client.BanChatMember(chatId, userId, untilDate, true);
     }
 
-    private Task DeleteMessage(long chatId, int messageId)
+    private async Task DeleteMessage(long chatId, int messageId)
     {
         Log.DeletingMessage(_logger, messageId);
-        return _client.DeleteMessage(chatId, messageId);
+        try
+        {
+            await _client.DeleteMessage(chatId, messageId);
+        }
+        catch (ApiRequestException e) when (e.HttpStatusCode == System.Net.HttpStatusCode.BadRequest
+             && e.Message.Contains("message to delete not found", StringComparison.OrdinalIgnoreCase))
+        {
+            // 已经被删除了，忽略这个错误。
+        }
     }
 
     private async Task DeleteNotifyMessage(long chatId, Task<Message> notifyTask)
