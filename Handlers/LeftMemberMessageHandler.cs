@@ -179,7 +179,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
                     {
                         record.TrySetChallengeResult(false);
                         var banTask = BanMember(chatId, fromUserId);
-                        var deleteMessageTask = _client.DeleteMessage(chatId, message.Id);
+                        var deleteMessageTask = DeleteMessage(chatId, message.Id);
 
                         var notifyTask = _client.SendMessage(chatId, $"""
                             已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
