@@ -8,6 +8,7 @@
     <PublishAot>true</PublishAot>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <DockerfileContext>.</DockerfileContext>
+    <UserSecretsId>e1d53b32-13a0-40ba-892f-b298e8e2f3ed</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
