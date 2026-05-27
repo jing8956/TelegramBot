@@ -62,7 +62,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 builder.Services.Configure<AppOptions>(builder.Configuration);
-builder.Services.AddSingleton<IValidateOptions<AppOptions>, AppOptions>();
+builder.Services.AddSingleton<IValidateOptions<AppOptions>, AppValidateOptions>();
 
 builder.Services.AddHttpClient(nameof(ITelegramBotClient))
     .AddTypedClient<ITelegramBotClient>(static (httpClient, provider) =>

@@ -1,10 +1,8 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.Extensions.Options;
 
 namespace TelegramBot;
 
-[OptionsValidator]
-internal partial class AppOptions : IValidateOptions<AppOptions>
+internal class AppOptions
 {
     [Required(AllowEmptyStrings = false)]
     public required string BotToken { get; set; }
