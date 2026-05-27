@@ -12,6 +12,13 @@ internal static class TelegramUserExtensions
 
     extension(User user)
     {
+        /// <summary>
+        /// 生成包含用户姓名的字符串，并对特定字符进行转义。
+        /// </summary>
+        /// <remarks>
+        /// 该方法会对用户姓名中的特定字符进行转义，以防止 spam 用户名对 MarkdownV2 格式注入攻击。
+        /// </remarks>
+        /// <returns>包含转义后用户姓名的 StringBuilder 实例。</returns>
         public StringBuilder GetName()
         {
             var builder = new StringBuilder(user.FirstName);
@@ -32,6 +39,14 @@ internal static class TelegramUserExtensions
             return builder;
         }
 
+        /// <summary>
+        /// 生成一个带有剧透遮罩的名字。
+        /// </summary>
+        /// <remarks>
+        /// 为了防止 spam 账户的用户名被直接显示在群聊中，生成一个带有剧透遮罩的名字。
+        /// 只显示用户名的前一个字符和最后一个字符，其他字符都被剧透遮罩包裹起来。
+        /// </remarks>
+        /// <returns></returns>
         public StringBuilder GetSpoilerName()
         {
             var builder = GetName(user);

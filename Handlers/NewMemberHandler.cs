@@ -38,20 +38,17 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         var chatId = chat.Id;
         var userId = from.Id;
 
+        var banTask = _client.BanChatMemberDefault(chatId, from.Id);
+
         var spoilerName = from.GetSpoilerName();
-
-        var untilDate = DateTime.UtcNow.AddHours(12);
-        // revokeMessages：**被移除的用户**无法回看被踢出前的历史消息记录。所以需要自行解决 SPAM 拼网速的问题。
-        await _client.BanChatMember(chat, from.Id, untilDate, revokeMessages: true).ConfigureAwait(false);
-
-        var message = await _client.SendMessage(chat, $"""
+        var notifyText = $"""
             已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
-            """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
-
-        await Task.Delay(TimeSpan.FromSeconds(15)).ConfigureAwait(false);
-        await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
+            """;
+        var notifyTask = _client.SendNotifyMessage(chatId, notifyText, ParseMode.MarkdownV2);
 
         _cacheService.DeleteCache(chatId, userId);
+
+        await Task.WhenAll(banTask, notifyTask).ConfigureAwait(false);
     }
 
     private async Task ChallangeSucceed(Chat chat, User from, TimeSpan duration)
@@ -71,11 +68,13 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
             _ => @"s\\\.ff\ \秒"
         };
 
-        var message = await _client.SendMessage(chat, $"""
+
+        var notifyText = $"""
             恭喜 [{name}](tg://user?id={from.Id}) 验证通过，用时 {duration.ToString(durationFormat)}。
-            """, parseMode: ParseMode.MarkdownV2).ConfigureAwait(false);
-        await Task.Delay(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
-        await _client.DeleteMessage(chat, message.Id).ConfigureAwait(false);
+            """;
+        var notifyDelay = TimeSpan.FromSeconds(30);
+        await _client.SendNotifyMessage(chat.Id, notifyText,
+            ParseMode.MarkdownV2, delay: notifyDelay).ConfigureAwait(false);
     }
 
     private static readonly SearchValues<string> _answers = SearchValues.Create([
@@ -150,7 +149,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         if (!EnabledGroupId.Contains(chat.Id)) return false;
 
         if (message.From is null) return false;
-        if (message.NewChatMembers != null) return false; // 默认开启的入群通知，会抢答 Challenge。
+        if (message.NewChatMembers != null) return false; // 群组默认开启入群通知，会抢答挑战。
 
         var from = message.From;
 
@@ -161,6 +160,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 
             if (!await record.WaitChallenge(answer, TimeSpan.FromSeconds(10)))
             {
+                Log.DeletingMessageChallangeFailed(_logger, from.Id, message.Id); ;
                 await _client.DeleteMessage(chat, message.Id);
                 return true;
             }
