@@ -27,7 +27,6 @@ internal class ChannelCommentChallengeService
         public async ValueTask<Message?> WaitAnswer(TimeSpan timeout)
         {
             var _answerTask = _answerSource.Task;
-
             if (_answerTask.IsCompletedSuccessfully)
             {
                 return _answerTask.Result;
@@ -43,7 +42,7 @@ internal class ChannelCommentChallengeService
             }
         }
 
-        public async ValueTask<bool> WaitChallenge(Message answer, TimeSpan timeout)
+        public async ValueTask<bool> WaitChallenge(Message? answer, TimeSpan timeout)
         {
             _answerSource.TrySetResult(answer);
 

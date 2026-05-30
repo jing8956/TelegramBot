@@ -105,7 +105,15 @@ internal class LeftMemberMessageHandler : IMessageHandler
 
                 var banTask = BanMember(chatId, fromUserId);
                 var deleteTask = _client.DeleteMessage(chatId, message.Id);
+
+                // bot 会回复 at 消息的用户，此用户大概率正在进行挑战。
+                // 直接将 null 作为挑战答案传入，使其立即挑战失败。
                 var replyToUserId = message.ReplyToMessage?.From?.Id;
+                if (replyToUserId.HasValue)
+                {
+                    var record = _challengeService.GetRecord(chatId, replyToUserId.Value);
+                    await record.WaitChallenge(null, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                }
 
                 await Task.WhenAll(banTask, deleteTask).ConfigureAwait(false);
                 return true;
@@ -165,7 +173,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
                     if (answerMessage is null || answerMessage.Text is null
                         || !_answers.Contains(answerMessage.Text.Trim()))
                     {
-                        // 没有回复、回复了错误的答案、或者回复了纯空白的消息，都视为挑战失败。
+                        // 没有回复、没有文本的消息、错误的答案，视为挑战失败。
                         record.TrySetChallengeResult(false);
                         Log.DeletingMessageChallangeFailed(_logger, fromUserId, message.Id);
 
