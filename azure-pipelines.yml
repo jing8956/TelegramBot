@@ -69,12 +69,20 @@ stages:
             displayName: Run commands on VM
             inputs:
               script: |
-                sudo systemctl stop telegram-bot
+                sudo bash <<'EOF'
 
-                sudo rm -rf /var/www/telegram-bot
-                sudo mv $(Pipeline.Workspace)/drop /var/www/telegram-bot
+                # Stop the service before deploying the new version
+                systemctl stop --wait telegram-bot
 
-                sudo chown -R www-data:www-data /var/www/telegram-bot
-                sudo chmod +x /var/www/telegram-bot/TelegramBot
-                
-                sudo systemctl start telegram-bot
+                # Deploy the new version
+                rm -rf /var/www/telegram-bot
+                mv $(Pipeline.Workspace)/drop /var/www/telegram-bot
+
+                # Set permissions for the deployed files
+                chown -R www-data:www-data /var/www/telegram-bot
+                chmod +x /var/www/telegram-bot/TelegramBot
+
+                # Start the service after deployment
+                systemctl start telegram-bot
+
+                EOF
