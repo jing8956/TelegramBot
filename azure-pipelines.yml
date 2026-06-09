@@ -67,6 +67,7 @@ stages:
         deploy:
           steps:
           - task: CopyFilesOverSSH@0
+            displayName: Copy files to VM
             inputs:
               sshEndpoint: $(sshEndpoint)
               readyTimeout: '20000'
@@ -79,7 +80,7 @@ stages:
                 !**/*.Development.json
 
           - task: SSH@0
-            displayName: Stop service and clean old files
+            displayName: Upgrade the service
             inputs:
               sshEndpoint: $(sshEndpoint)
               readyTimeout: '20000'
