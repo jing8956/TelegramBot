@@ -42,8 +42,12 @@ stages:
         command: 'publish'
         projects: 'TelegramBot.csproj'
         arguments: '--configuration Release --output $(Build.ArtifactStagingDirectory)'
+        modifyOutputPath: false
         publishWebProjects: false
         zipAfterPublish: false
 
-    - publish: $(Build.ArtifactStagingDirectory)
-      artifact: release
+    - task: PublishBuildArtifacts@1
+      displayName: Publish artifact
+      inputs:
+        PathtoPublish: $(Build.ArtifactStagingDirectory)
+        ArtifactName: drop
