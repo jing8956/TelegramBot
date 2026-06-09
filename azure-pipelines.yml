@@ -72,7 +72,7 @@ stages:
                 sudo bash <<'EOF'
 
                 # Stop the service before deploying the new version
-                systemctl stop --wait telegram-bot
+                systemctl stop telegram-bot
 
                 # Deploy the new version
                 rm -rf /var/www/telegram-bot
@@ -83,6 +83,6 @@ stages:
                 chmod +x /var/www/telegram-bot/TelegramBot
 
                 # Start the service after deployment
-                systemctl start telegram-bot
+                systemctl start --wait telegram-bot
 
                 EOF
