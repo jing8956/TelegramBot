@@ -71,8 +71,12 @@ stages:
               sshEndpoint: $(sshEndpoint)
               readyTimeout: '20000'
               sourceFolder: '$(Pipeline.Workspace)/drop'
-              contents: '**'
               targetFolder: '/home/jing8956/telegram-bot'
+              contents: |
+                **
+                !**/*.pdb
+                !**/*.staticwebassets.endpoints.json
+                !**/*.Development.json
 
           - task: SSH@0
             displayName: Stop service and clean old files
