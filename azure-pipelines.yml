@@ -10,8 +10,8 @@ stages:
 - stage: Build
   displayName: Build stage
   jobs:
-  - job: BuildAndPushDockerImage
-    displayName: Build and push Docker image
+  - job: BuildDocker
+    displayName: Build docker
     pool:
       vmImage: ubuntu-latest
     steps:
