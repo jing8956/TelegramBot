@@ -23,12 +23,28 @@ builder.Services.AddHealthChecks()
 
 if (!builder.Environment.IsDevelopment())
 {
-    var redisConnectionString = builder.Configuration.GetConnectionString("redis");
-    if (redisConnectionString is not null)
+    var section = builder.Configuration.GetSection("DataProtection");
+    if (section.Exists())
     {
-        var redis = StackExchange.Redis.ConnectionMultiplexer.Connect(redisConnectionString);
-        builder.Services.AddDataProtection().SetApplicationName("TelegramBot")
-            .PersistKeysToStackExchangeRedis(redis);
+        var dpBuilder = builder.Services.AddDataProtection();
+        var applicationName = section["ApplicationName"];
+        if (!string.IsNullOrEmpty(applicationName))
+        {
+            dpBuilder.SetApplicationName(applicationName);
+        }
+
+        var redis = section["Redis"];
+        if (!string.IsNullOrEmpty(redis))
+        {
+            var connectionMultiplexer = StackExchange.Redis.ConnectionMultiplexer.Connect(redis);
+            dpBuilder.PersistKeysToStackExchangeRedis(connectionMultiplexer);
+        }
+
+        var path = section["FileSystem"];
+        if (!string.IsNullOrEmpty(path))
+        {
+            dpBuilder.PersistKeysToFileSystem(new DirectoryInfo(path));
+        }
     }
 }
 
@@ -61,7 +77,7 @@ if (!string.IsNullOrEmpty(builder.Configuration["OTEL_SERVICE_NAME"]))
         .UseOtlpExporter();
 }
 
-builder.Services.ConfigureHttpJsonOptions(options =>
+builder.Services.ConfigureHttpJsonOptions(static options =>
 {
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
 });
