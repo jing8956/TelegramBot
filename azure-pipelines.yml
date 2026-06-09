@@ -66,6 +66,14 @@ stages:
       runOnce:
         deploy:
           steps:
+          - task: CopyFilesOverSSH@0
+            inputs:
+              sshEndpoint: $(sshEndpoint)
+              readyTimeout: '20000'
+              sourceFolder: '$(Pipeline.Workspace)/drop'
+              contents: '**'
+              targetFolder: '/home/jing8956/telegram-bot'
+
           - task: SSH@0
             displayName: Stop service and clean old files
             inputs:
@@ -79,24 +87,12 @@ stages:
                 echo "Removing old files..."
                 sudo rm -rf /var/www/telegram-bot
 
-          - task: CopyFilesOverSSH@0
-            inputs:
-              sshEndpoint: $(sshEndpoint)
-              readyTimeout: '20000'
-              sourceFolder: '$(Pipeline.Workspace)/drop'
-              contents: '**'
-              targetFolder: '/var/www/telegram-bot'
+                echo "Renaming new files..."
+                sudo mv /home/jing8956/telegram-bot /var/www/telegram-bot
 
-          - task: SSH@0
-            displayName: Set permissions and start service
-            inputs:
-              sshEndpoint: $(sshEndpoint)
-              readyTimeout: '20000'
-              runOptions: 'inline'
-              inline: |
                 echo "Setting permissions for the deployed files..."
                 sudo chown -R www-data:www-data /var/www/telegram-bot
                 sudo chmod +x /var/www/telegram-bot/TelegramBot
 
                 echo "Starting the service..."
-                sudo systemctl start --wait telegram-bot
+                sudo systemctl start --wait telegram-bot  
