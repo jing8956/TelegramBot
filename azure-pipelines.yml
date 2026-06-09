@@ -51,3 +51,30 @@ stages:
       inputs:
         PathtoPublish: $(Build.ArtifactStagingDirectory)
         ArtifactName: drop
+
+- stage: Deploy
+  displayName: Deploy stage
+  dependsOn: Build
+  jobs:
+  - deployment: DeployToVM
+    displayName: Deploy to VM
+    environment:
+      name: instance-20260609-wu
+      resourceType: VirtualMachine
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: CmdLine@2
+            displayName: Run commands on VM
+            inputs:
+              script: |
+                sudo systemctl stop telegram-bot
+
+                sudo rm -rf /var/www/telegram-bot
+                sudo mv $(Pipeline.Workspace)/drop /var/www/telegram-bot
+
+                sudo chown -R www-data:www-data /var/www/telegram-bot
+                sudo chmod +x /var/www/telegram-bot/TelegramBot
+                
+                sudo systemctl start telegram-bot
