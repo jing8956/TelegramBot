@@ -99,4 +99,4 @@ stages:
                 sudo chmod +x /var/www/telegram-bot/TelegramBot
 
                 echo "Starting the service..."
-                sudo systemctl start --wait telegram-bot  
+                sudo systemctl start telegram-bot  
