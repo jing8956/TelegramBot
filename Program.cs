@@ -15,6 +15,8 @@ using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
+builder.Services.AddSystemd();
+
 builder.Services.AddHealthChecks()
     .AddResourceUtilizationHealthCheck()
     .AddApplicationLifecycleHealthCheck();
@@ -30,31 +32,34 @@ if (!builder.Environment.IsDevelopment())
     }
 }
 
-builder.Logging.AddOpenTelemetry(static logging =>
+if (!string.IsNullOrEmpty(builder.Configuration["OTEL_SERVICE_NAME"]))
 {
-    logging.IncludeFormattedMessage = true;
-    logging.IncludeScopes = true;
-});
+    builder.Logging.AddOpenTelemetry(static logging =>
+    {
+        logging.IncludeFormattedMessage = true;
+        logging.IncludeScopes = true;
+    });
 
-builder.Services.AddOpenTelemetry()
-    .WithMetrics(static builder =>
-    {
-        builder.AddMeter(nameof(TelegramBot));
-        builder.AddAspNetCoreInstrumentation();
-        builder.AddHttpClientInstrumentation();
-        builder.AddRuntimeInstrumentation();
-        builder.AddMeter("Microsoft.Extensions.Diagnostics.HealthChecks");
-        builder.AddMeter("Microsoft.Extensions.Diagnostics.ResourceMonitoring");
-    })
-    .WithTracing(static builder =>
-    {
-        builder.AddHttpClientInstrumentation();
-        builder.AddAspNetCoreInstrumentation(static options =>
+    builder.Services.AddOpenTelemetry()
+        .WithMetrics(static builder =>
         {
-            options.Filter = static context => context.Request.Path != "/healthz";
-        });
-    })
-    .UseOtlpExporter();
+            builder.AddMeter(nameof(TelegramBot));
+            builder.AddAspNetCoreInstrumentation();
+            builder.AddHttpClientInstrumentation();
+            builder.AddRuntimeInstrumentation();
+            builder.AddMeter("Microsoft.Extensions.Diagnostics.HealthChecks");
+            builder.AddMeter("Microsoft.Extensions.Diagnostics.ResourceMonitoring");
+        })
+        .WithTracing(static builder =>
+        {
+            builder.AddHttpClientInstrumentation();
+            builder.AddAspNetCoreInstrumentation(static options =>
+            {
+                options.Filter = static context => context.Request.Path != "/healthz";
+            });
+        })
+        .UseOtlpExporter();
+}
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {

@@ -40,9 +40,9 @@ stages:
       displayName: 'dotnet publish'
       inputs:
         command: 'publish'
-        projects: '**/*.slnx'
+        projects: 'TelegramBot.csproj'
         arguments: '--configuration Release --output $(Build.ArtifactStagingDirectory)'
-        publishWebProjects: true
+        publishWebProjects: false
         zipAfterPublish: false
 
     - publish: $(Build.ArtifactStagingDirectory)
