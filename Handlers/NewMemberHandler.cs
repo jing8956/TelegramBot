@@ -77,6 +77,11 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
             ParseMode.MarkdownV2, delay: notifyDelay).ConfigureAwait(false);
     }
 
+    private Task SetNewMemberTag(Chat chat, User user)
+    {
+        return _client.SetChatMemberTag(chat, user.Id, "新成员");
+    }
+
     private static readonly SearchValues<string> _answers = SearchValues.Create([
         "35w", "35W", "三十五万", "三十五萬", "35万", "35萬", "350000", "350,000", "350k", "350K",
         "0.3w", "0.3W", "三千", "三仟", "3千","3仟", "3000", "3,000", "3k", "3K",
@@ -132,7 +137,10 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
             {
                 record.TrySetChallengeResult(true);
                 var duration = _timeProvider.GetElapsedTime(startingTimestamp, endingTimestamp);
-                await ChallangeSucceed(chat, from, duration);
+
+                var setNewMemberTagTask = SetNewMemberTag(chat, from);
+                var challangeSucceedTask = ChallangeSucceed(chat, from, duration);
+                await Task.WhenAll(setNewMemberTagTask, challangeSucceedTask);
             }
         }
         catch (Exception e)
