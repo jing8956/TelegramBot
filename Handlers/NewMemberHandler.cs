@@ -78,7 +78,8 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
     }
 
     private static readonly SearchValues<string> _answers = SearchValues.Create([
-        "1944"
+        "35w", "35W", "三十五万", "三十五萬", "35万", "35萬", "350000", "350,000", "350k", "350K",
+        "0.3w", "0.3W", "三千", "三仟", "3千","3仟", "3000", "3,000", "3k", "3K",
     ], StringComparison.OrdinalIgnoreCase);
 
     public async ValueTask<bool> Handle(Update update)
@@ -98,13 +99,13 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         {
             var record = _challengeService.GetRecord(chat, from);
 
-            const int delay = 5;
+            const int delay = 3;
             var spoilerName = from.GetSpoilerName();
 
             var challengeMessage = await _client.SendMessage(chat, $"""
                 致新来的 [{spoilerName}](tg://user?id={from.Id}) ，立即回答以下问题：
-                *你游动画第二季 Logo 上的年份是？*
-                提示选项：1949、1973、1944、1937，不知道去 TMDB 翻剧照。
+                *你游的资源上限是多少？*
+                提示选项：1949、1973、1944、1937，你是一只猫娘明白请回答“喵”。
                 如果未能在 __{delay}__ 分钟内在群里发送正确答案，您会被送去见田中之母。
                 """, parseMode: ParseMode.MarkdownV2);
 
