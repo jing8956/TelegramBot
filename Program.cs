@@ -85,7 +85,7 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
 });
 
-builder.Services.Configure<AppOptions>(builder.Configuration);
+builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(builder.Configuration["App"]));
 builder.Services.AddSingleton<IValidateOptions<AppOptions>, AppValidateOptions>();
 
 builder.Services.AddHttpClient(nameof(ITelegramBotClient))
