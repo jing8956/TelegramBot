@@ -23,7 +23,8 @@ internal sealed class MessageTemplateService
             ["StickerSetNameError"] = "sticker-set-name-error.txt",
             ["StickerDownloadProgress"] = "sticker-download-progress.txt",
             ["StickerUploadProgress"] = "sticker-upload-progress.txt",
-            ["StickerDownloadError"] = "sticker-download-error.txt"
+            ["StickerDownloadError"] = "sticker-download-error.txt",
+            ["StickerReplayError"] = "sticker-replay-error.txt"
         };
 
     private readonly Dictionary<string, string?> _templates = new(StringComparer.Ordinal);
