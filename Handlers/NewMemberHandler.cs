@@ -152,7 +152,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         catch (Exception e)
         {
             Log.HandlerUpdateFailed(_logger, e, update.Id);
-            await _client.SendMessage(chat, $"报错ㄌ：\"{e.Message}\"。");
+            await _client.SendMessage(chat, _templates.Format("NewMemberError", $"报错ㄌ：\\"{e.Message}\\"。", ("error", e.Message)));
         }
 
         return true;
@@ -183,7 +183,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         catch (Exception e)
         {
             Log.HandlerMessageFailed(_logger, e, message.Id);
-            await _client.SendMessage(chat, $"报错ㄌ：\"{e.Message}\"。");
+            await _client.SendMessage(chat, _templates.Format("NewMemberError", $"报错ㄌ：\\"{e.Message}\\"。", ("error", e.Message)));
         }
 
         return false;
