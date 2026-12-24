@@ -14,7 +14,6 @@ LeftMemberBanNotice=left-member-ban-notice.txt
 LeftMemberSuccess=left-member-success.txt
 LeftMemberNotMemberNotice=left-member-not-member-notice.txt
 LeftMemberError=left-member-error.txt
-PingReply=ping-reply.txt
 StickerSetNameError=sticker-set-name-error.txt
 StickerDownloadProgress=sticker-download-progress.txt
 StickerUploadProgress=sticker-upload-progress.txt
