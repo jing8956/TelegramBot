@@ -25,6 +25,7 @@ Copy `telegram_bot.ini.example` to `/etc/jing8956/telegram_bot.ini` to customize
 | `StickerDownloadProgress` | `sticker-download-progress.txt` |
 | `StickerUploadProgress` | `sticker-upload-progress.txt` |
 | `StickerDownloadError` | `sticker-download-error.txt` |
+| `StickerReplayError` | `sticker-replay-error.txt` |
 
 Template paths may be absolute or relative. Relative paths are combined directly with `MessageTemplateDirectory`; absolute paths are used as-is. Relative paths are not restricted to remain inside the template directory.
 
