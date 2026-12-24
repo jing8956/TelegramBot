@@ -1,0 +1,1 @@
+恭喜 [{{name}}](tg://user?id={{userId}}) 验证通过，用时 {{duration}}。
