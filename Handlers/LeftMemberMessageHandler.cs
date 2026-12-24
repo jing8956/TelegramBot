@@ -62,8 +62,13 @@ internal class LeftMemberMessageHandler : IMessageHandler
             _ => @"s\\\.ff\ \秒"
         };
 
-        var notifyText = _templates.Format("LeftMemberSuccess", ("name", name.ToString()), ("userId", from.Id.ToString()),
-            ("duration", duration.ToString(durationFormat)));
+        var notifyText = _templates.Format("LeftMemberSuccess", match => match.Value switch
+        {
+            "{{name}}" => name.ToString(),
+            "{{userId}}" => from.Id.ToString(),
+            "{{duration}}" => duration.ToString(durationFormat),
+            _ => match.Value
+        });
         var notifyDelay = TimeSpan.FromSeconds(30);
         var notifyTask = _client.SendNotifyMessage(chatId, notifyText, ParseMode.MarkdownV2, answerMessage, notifyDelay);
 
@@ -144,8 +149,13 @@ internal class LeftMemberMessageHandler : IMessageHandler
                     var spoilerName = from.GetSpoilerName();
 
                     // 发送挑战消息，要求用户在一定时间内回复正确答案，否则封禁。
-                    var challengeText = _templates.Format("LeftMemberChallenge", ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()),
-                        ("delay", delay.ToString()));
+                    var challengeText = _templates.Format("LeftMemberChallenge", match => match.Value switch
+                    {
+                        "{{spoilerName}}" => spoilerName.ToString(),
+                        "{{userId}}" => from.Id.ToString(),
+                        "{{delay}}" => delay.ToString(),
+                        _ => match.Value
+                    });
                     var challengeMessage = await _client.SendMessage(
                         chatId, challengeText, parseMode: ParseMode.MarkdownV2,
                         replyParameters: message).ConfigureAwait(false);
@@ -177,7 +187,12 @@ internal class LeftMemberMessageHandler : IMessageHandler
                         var banTask = BanMember(chatId, fromUserId);
                         var deleteMessageTask = _client.DeleteMessageIfExists(chatId, message.Id);
 
-                        var notifyText = _templates.Format("LeftMemberBanNotice", ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()));
+                        var notifyText = _templates.Format("LeftMemberBanNotice", match => match.Value switch
+                        {
+                            "{{spoilerName}}" => spoilerName.ToString(),
+                            "{{userId}}" => from.Id.ToString(),
+                            _ => match.Value
+                        });
                         var notifyTask = _client.SendNotifyMessage(chatId, notifyText, ParseMode.MarkdownV2);
 
                         await Task.WhenAll(banTask, deleteMessageTask, notifyTask).ConfigureAwait(false);
@@ -203,7 +218,11 @@ internal class LeftMemberMessageHandler : IMessageHandler
         catch (Exception e)
         {
             Log.HandlerMessageFailed(_logger, e, message.Id);
-            await _client.SendMessage(chatId, _templates.Format("LeftMemberError", ("error", e.Message)));
+            await _client.SendMessage(chatId, _templates.Format("LeftMemberError", match => match.Value switch
+            {
+                "{{error}}" => e.Message,
+                _ => match.Value
+            }));
         }
 
         return true;
