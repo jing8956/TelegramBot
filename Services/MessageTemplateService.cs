@@ -9,8 +9,6 @@ namespace TelegramBot.Services;
 /// </summary>
 internal sealed partial class MessageTemplateService
 {
-    private const string DefaultDirectory = "/etc/jing8956/telegram_bot.d";
-
     private static readonly FrozenDictionary<string, string> DefaultContents =
         FrozenDictionary.Create<string, string>(
             StringComparer.Ordinal,
@@ -68,7 +66,7 @@ internal sealed partial class MessageTemplateService
 
     public MessageTemplateService(IOptions<AppOptions> options, IConfiguration configuration)
     {
-        var directory = options.Value.MessageTemplateDirectory ?? DefaultDirectory;
+        var directory = options.Value.MessageTemplateDirectory;
         var templates = new Dictionary<string, string>(DefaultPaths.Count, StringComparer.Ordinal);
 
         foreach (var (name, defaultPath) in DefaultPaths)
