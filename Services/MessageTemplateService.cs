@@ -22,7 +22,6 @@ internal sealed class MessageTemplateService
                 new("LeftMemberSuccess", "left-member-success.txt"),
                 new("LeftMemberNotMemberNotice", "left-member-not-member-notice.txt"),
                 new("LeftMemberError", "left-member-error.txt"),
-                new("PingReply", "ping-reply.txt"),
                 new("StickerSetNameError", "sticker-set-name-error.txt"),
                 new("StickerDownloadProgress", "sticker-download-progress.txt"),
                 new("StickerUploadProgress", "sticker-upload-progress.txt"),
