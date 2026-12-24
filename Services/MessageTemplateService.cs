@@ -35,6 +35,14 @@ internal sealed class MessageTemplateService
 
         foreach (var (name, defaultPath) in DefaultPaths)
         {
+            // Environment-provided template contents take precedence over file-based templates.
+            var configuredContent = configuration[$"MessageTemplateContents:{name}"];
+            if (configuredContent is not null)
+            {
+                _templates.Add(name, configuredContent);
+                continue;
+            }
+
             var configuredPath = configuration[$"MessageTemplates:{name}"] ?? defaultPath;
             var path = Path.IsPathRooted(configuredPath)
                 ? configuredPath
