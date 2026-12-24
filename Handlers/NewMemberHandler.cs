@@ -72,7 +72,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 
         var notifyText = _templates.Format("NewMemberSuccess",
             ("name", name.ToString()), ("userId", from.Id.ToString()),
-            ("duration", duration.ToString(durationFormat));
+            ("duration", duration.ToString(durationFormat)));
         var notifyDelay = TimeSpan.FromSeconds(30);
         await _client.SendNotifyMessage(chat.Id, notifyText,
             ParseMode.MarkdownV2, delay: notifyDelay).ConfigureAwait(false);
@@ -109,7 +109,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
             var spoilerName = from.GetSpoilerName();
 
             var challengeText = _templates.Format("NewMemberChallenge", ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()),
-                ("delay", delay.ToString());
+                ("delay", delay.ToString()));
             var challengeMessage = await _client.SendMessage(chat, challengeText, parseMode: ParseMode.MarkdownV2);
 
             var startingTimestamp = _timeProvider.GetTimestamp();
