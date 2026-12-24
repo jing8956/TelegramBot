@@ -2,6 +2,14 @@
 ; This file is optional. Omitted settings retain application defaults.
 
 [App]
+; Required settings. Replace the placeholders before enabling these entries.
+; BotToken=<your-bot-token>
+; BotWebhookAuthority=<your-webhook-authority>
+; BotWebhookSecretToken=<your-webhook-secret-token>
+
+; Optional application settings.
+; DeleteWebhookOnShutdown=false
+; NotifyAutoDeleteDelay=60
 MessageTemplateDirectory=/etc/jing8956/telegram_bot.d
 
 [MessageTemplates]
