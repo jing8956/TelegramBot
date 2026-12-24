@@ -1,9 +1,7 @@
-using System.Collections.Concurrent;
-
 namespace TelegramBot.Services;
 
 /// <summary>
-/// Reads each message template at most once and keeps its content for the lifetime of the process.
+/// Loads all configured message templates once when the application starts.
 /// </summary>
 internal sealed class MessageTemplateService
 {
@@ -28,31 +26,28 @@ internal sealed class MessageTemplateService
             ["StickerDownloadError"] = "sticker-download-error.txt"
         };
 
-    private readonly string _directory;
-    private readonly IConfiguration _configuration;
-    private readonly ConcurrentDictionary<string, Lazy<string>> _templates = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string?> _templates = new(StringComparer.Ordinal);
 
     public MessageTemplateService(IConfiguration configuration)
     {
-        _configuration = configuration;
-        _directory = configuration["Paths:MessageTemplateDirectory"] ?? DefaultDirectory;
+        var directory = configuration["Paths:MessageTemplateDirectory"] ?? DefaultDirectory;
+
+        foreach (var (name, defaultPath) in DefaultPaths)
+        {
+            var configuredPath = configuration[$"MessageTemplates:{name}"] ?? defaultPath;
+            var path = Path.IsPathRooted(configuredPath)
+                ? configuredPath
+                : Path.Combine(directory, configuredPath);
+
+            _templates.Add(name, File.Exists(path) ? File.ReadAllText(path) : null);
+        }
     }
 
     public string Get(string name, string defaultContent)
     {
-        return _templates.GetOrAdd(name, _ => new Lazy<string>(
-            () => Load(name, defaultContent), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
-    }
-
-    private string Load(string name, string defaultContent)
-    {
-        var configuredPath = _configuration[$"MessageTemplates:{name}"]
-            ?? (DefaultPaths.TryGetValue(name, out var defaultPath) ? defaultPath : $"{name}.txt");
-        var path = Path.IsPathRooted(configuredPath)
-            ? configuredPath
-            : Path.Combine(_directory, configuredPath);
-
-        return File.Exists(path) ? File.ReadAllText(path) : defaultContent;
+        return _templates.TryGetValue(name, out var content) && content is not null
+            ? content
+            : defaultContent;
     }
 
     public string Format(string name, string defaultContent, params (string Key, string Value)[] values)
