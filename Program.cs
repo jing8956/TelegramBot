@@ -16,6 +16,7 @@ using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 var builder = WebApplication.CreateSlimBuilder(args);
 
 builder.Configuration.AddIniFile("/etc/jing8956/telegram_bot.ini", optional: true, reloadOnChange: false);
+builder.Configuration.AddEnvironmentVariables();
 
 builder.Services.AddSystemd();
 
