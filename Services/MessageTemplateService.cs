@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace TelegramBot.Services;
 
 /// <summary>
@@ -7,7 +9,7 @@ internal sealed class MessageTemplateService
 {
     private const string DefaultDirectory = "/etc/jing8956/telegram_bot.d";
 
-    private static readonly IReadOnlyDictionary<string, string> DefaultPaths =
+    private static readonly FrozenDictionary<string, string> DefaultPaths =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["NewMemberChallenge"] = "new-member-challenge.txt",
@@ -25,13 +27,14 @@ internal sealed class MessageTemplateService
             ["StickerUploadProgress"] = "sticker-upload-progress.txt",
             ["StickerDownloadError"] = "sticker-download-error.txt",
             ["StickerReplayError"] = "sticker-replay-error.txt"
-        };
+        }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    private readonly Dictionary<string, string?> _templates = new(StringComparer.Ordinal);
+    private readonly FrozenDictionary<string, string?> _templates;
 
     public MessageTemplateService(IConfiguration configuration)
     {
         var directory = configuration["Paths:MessageTemplateDirectory"] ?? DefaultDirectory;
+        var templates = new Dictionary<string, string?>(DefaultPaths.Count, StringComparer.Ordinal);
 
         foreach (var (name, defaultPath) in DefaultPaths)
         {
@@ -39,7 +42,7 @@ internal sealed class MessageTemplateService
             var configuredContent = configuration[$"MessageTemplateContents:{name}"];
             if (configuredContent is not null)
             {
-                _templates.Add(name, configuredContent);
+                templates.Add(name, configuredContent);
                 continue;
             }
 
@@ -48,8 +51,10 @@ internal sealed class MessageTemplateService
                 ? configuredPath
                 : Path.Combine(directory, configuredPath);
 
-            _templates.Add(name, File.Exists(path) ? File.ReadAllText(path) : null);
+            templates.Add(name, File.Exists(path) ? File.ReadAllText(path) : null);
         }
+
+        _templates = templates.ToFrozenDictionary(StringComparer.Ordinal);
     }
 
     public string Get(string name, string defaultContent)
