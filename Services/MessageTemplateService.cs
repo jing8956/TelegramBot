@@ -10,24 +10,25 @@ internal sealed class MessageTemplateService
     private const string DefaultDirectory = "/etc/jing8956/telegram_bot.d";
 
     private static readonly FrozenDictionary<string, string> DefaultPaths =
-        new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["NewMemberChallenge"] = "new-member-challenge.txt",
-            ["NewMemberBanNotice"] = "new-member-ban-notice.txt",
-            ["NewMemberSuccess"] = "new-member-success.txt",
-            ["NewMemberError"] = "new-member-error.txt",
-            ["LeftMemberChallenge"] = "left-member-challenge.txt",
-            ["LeftMemberBanNotice"] = "left-member-ban-notice.txt",
-            ["LeftMemberSuccess"] = "left-member-success.txt",
-            ["LeftMemberNotMemberNotice"] = "left-member-not-member-notice.txt",
-            ["LeftMemberError"] = "left-member-error.txt",
-            ["PingReply"] = "ping-reply.txt",
-            ["StickerSetNameError"] = "sticker-set-name-error.txt",
-            ["StickerDownloadProgress"] = "sticker-download-progress.txt",
-            ["StickerUploadProgress"] = "sticker-upload-progress.txt",
-            ["StickerDownloadError"] = "sticker-download-error.txt",
-            ["StickerReplayError"] = "sticker-replay-error.txt"
-        }.ToFrozenDictionary(StringComparer.Ordinal);
+        FrozenDictionary.Create<string, string>(
+            StringComparer.Ordinal,
+            [
+                new("NewMemberChallenge", "new-member-challenge.txt"),
+                new("NewMemberBanNotice", "new-member-ban-notice.txt"),
+                new("NewMemberSuccess", "new-member-success.txt"),
+                new("NewMemberError", "new-member-error.txt"),
+                new("LeftMemberChallenge", "left-member-challenge.txt"),
+                new("LeftMemberBanNotice", "left-member-ban-notice.txt"),
+                new("LeftMemberSuccess", "left-member-success.txt"),
+                new("LeftMemberNotMemberNotice", "left-member-not-member-notice.txt"),
+                new("LeftMemberError", "left-member-error.txt"),
+                new("PingReply", "ping-reply.txt"),
+                new("StickerSetNameError", "sticker-set-name-error.txt"),
+                new("StickerDownloadProgress", "sticker-download-progress.txt"),
+                new("StickerUploadProgress", "sticker-upload-progress.txt"),
+                new("StickerDownloadError", "sticker-download-error.txt"),
+                new("StickerReplayError", "sticker-replay-error.txt")
+            ]);
 
     private readonly FrozenDictionary<string, string?> _templates;
 
@@ -54,7 +55,9 @@ internal sealed class MessageTemplateService
             templates.Add(name, File.Exists(path) ? File.ReadAllText(path) : null);
         }
 
-        _templates = templates.ToFrozenDictionary(StringComparer.Ordinal);
+        _templates = FrozenDictionary.Create<string, string?>(
+            StringComparer.Ordinal,
+            [.. templates]);
     }
 
     public string Get(string name, string defaultContent)
