@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using Telegram.Bot;
 using Telegram.Bot.Types;
+using TelegramBot.Services;
 
 namespace TelegramBot.Handlers;
 
@@ -86,7 +87,7 @@ internal class DownloadStickerSetMessageHandler : IUpdateHandler
             }
         }
 
-        await _client.EditMessageText(chatId, message.MessageId, $_templates.Get("StickerUploadProgress", "下载完成，上传中...")).ConfigureAwait(false);
+        await _client.EditMessageText(chatId, message.MessageId, _templates.Get("StickerUploadProgress", "下载完成，上传中...")).ConfigureAwait(false);
         return message;
     }
 
