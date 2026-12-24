@@ -54,7 +54,7 @@ internal sealed partial class MessageTemplateService : IHostedService
         _configuration = configuration;
     }
 
-    public async Task StartAsync(CancellationToken cancellationToken)
+    async Task IHostedService.StartAsync(CancellationToken cancellationToken)
     {
         var directory = _options.Value.MessageTemplateDirectory;
         var templates = new Dictionary<string, string>(DefaultTemplates.Length, StringComparer.Ordinal);
@@ -89,7 +89,7 @@ internal sealed partial class MessageTemplateService : IHostedService
             [.. templates]);
     }
 
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    Task IHostedService.StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public string Get(string name) => _templates[name];
 
