@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace TelegramBot.Services;
@@ -7,7 +8,7 @@ namespace TelegramBot.Services;
 /// <summary>
 /// Loads all configured message templates once when the application starts.
 /// </summary>
-internal sealed partial class MessageTemplateService
+internal sealed partial class MessageTemplateService : IHostedService
 {
     private readonly record struct DefaultTemplate(string Path, string Content);
 
@@ -44,35 +45,51 @@ internal sealed partial class MessageTemplateService
                 new("StickerReplayError", new("sticker-replay-error.txt", "报错ㄌ：\"{{error}}\"。"))
             ]);
 
-    private readonly FrozenDictionary<string, string> _templates;
+    private readonly IOptions<AppOptions> _options;
+    private readonly IConfiguration _configuration;
+    private FrozenDictionary<string, string> _templates = null!;
 
     public MessageTemplateService(IOptions<AppOptions> options, IConfiguration configuration)
     {
-        var directory = options.Value.MessageTemplateDirectory;
+        _options = options;
+        _configuration = configuration;
+    }
+
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        var directory = _options.Value.MessageTemplateDirectory;
         var templates = new Dictionary<string, string>(DefaultTemplates.Count, StringComparer.Ordinal);
 
         foreach (var (name, defaults) in DefaultTemplates)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             // Environment-provided template contents take precedence over file-based templates.
-            var configuredContent = configuration[$"MessageTemplateContents:{name}"];
+            var configuredContent = _configuration[$"MessageTemplateContents:{name}"];
             if (configuredContent is not null)
             {
                 templates.Add(name, configuredContent);
                 continue;
             }
 
-            var configuredPath = configuration[$"MessageTemplates:{name}"] ?? defaults.Path;
+            var configuredPath = _configuration[$"MessageTemplates:{name}"] ?? defaults.Path;
             var path = Path.IsPathRooted(configuredPath)
                 ? configuredPath
                 : Path.Combine(directory, configuredPath);
 
-            templates.Add(name, File.Exists(path) ? File.ReadAllText(path) : defaults.Content);
+            var content = File.Exists(path)
+                ? await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false)
+                : defaults.Content;
+
+            templates.Add(name, content);
         }
 
         _templates = FrozenDictionary.Create<string, string>(
             StringComparer.Ordinal,
             [.. templates]);
     }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public string Get(string name) => _templates[name];
 
