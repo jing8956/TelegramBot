@@ -44,7 +44,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 
         var spoilerName = from.GetSpoilerName();
         var notifyText = _templates.Format("NewMemberBanNotice",
-            $"已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。\n",
+            $"已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。",
             ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()));
         var notifyTask = _client.SendNotifyMessage(chatId, notifyText, ParseMode.MarkdownV2);
 
@@ -72,7 +72,7 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
 
 
         var notifyText = _templates.Format("NewMemberSuccess",
-            $"恭喜 [{name}](tg://user?id={from.Id}) 验证通过，用时 {duration.ToString(durationFormat)}。\n",
+            $"恭喜 [{name}](tg://user?id={from.Id}) 验证通过，用时 {duration.ToString(durationFormat)}。",
             ("name", name.ToString()), ("userId", from.Id.ToString()),
             ("duration", duration.ToString(durationFormat)));
         var notifyDelay = TimeSpan.FromSeconds(30);
