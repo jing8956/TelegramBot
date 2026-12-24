@@ -101,6 +101,7 @@ builder.Services.ConfigureTelegramBot<JsonOptions>(static options => options.Ser
 builder.Services.AddSingleton<ISlidingCacheFactory, SlidingCacheFactory>();
 
 builder.Services.AddSingleton<MessageTemplateService>();
+builder.Services.AddHostedService(static provider => provider.GetRequiredService<MessageTemplateService>());
 
 builder.Services.AddSingleton<MemberStatusCacheService>();
 builder.Services.AddSingleton<ChannelCommentChallengeService>();
