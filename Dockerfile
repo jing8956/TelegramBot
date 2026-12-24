@@ -43,5 +43,4 @@ FROM ${FINAL_BASE_IMAGE:-mcr.microsoft.com/dotnet/runtime-deps:11.0-alpine} AS f
 WORKDIR /app
 EXPOSE 8080
 COPY --from=publish /app/publish .
-COPY Templates/ /etc/jing8956/telegram_bot.d/
 ENTRYPOINT ["./TelegramBot"]
