@@ -76,7 +76,7 @@ Environment variables are read at process startup. Updating a ConfigMap does not
 
 Copy `telegram_bot.ini.example` to `/etc/jing8956/telegram_bot.ini` to customize template paths. The default template directory is `/etc/jing8956/telegram_bot.d`; the Docker image includes the default templates from `Templates/` in that directory.
 
-- `[Paths] MessageTemplateDirectory`: base directory used for relative template paths. Defaults to `/etc/jing8956/telegram_bot.d`.
+- `[App] MessageTemplateDirectory`: base directory used for relative template paths. Defaults to `/etc/jing8956/telegram_bot.d`.
 - `[MessageTemplates]`: optional path for each template. If omitted, the corresponding default filename is used.
 
 | Setting | Default file |
