@@ -15,6 +15,8 @@ using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
+builder.Configuration.AddIniFile("/etc/jing8956/telegram_bot.ini", optional: true, reloadOnChange: false);
+
 builder.Services.AddSystemd();
 
 builder.Services.AddHealthChecks()
@@ -97,6 +99,8 @@ builder.Services.AddHttpClient(nameof(ITelegramBotClient))
 builder.Services.ConfigureTelegramBot<JsonOptions>(static options => options.SerializerOptions);
 
 builder.Services.AddSingleton<ISlidingCacheFactory, SlidingCacheFactory>();
+
+builder.Services.AddSingleton<MessageTemplateService>();
 
 builder.Services.AddSingleton<MemberStatusCacheService>();
 builder.Services.AddSingleton<ChannelCommentChallengeService>();
