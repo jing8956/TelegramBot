@@ -1,0 +1,20 @@
+; Copy to /etc/jing8956/telegram_bot.ini.
+; This file is optional. Omitted settings retain application defaults.
+
+[Paths]
+MessageTemplateDirectory=/etc/jing8956/telegram_bot.d
+
+[MessageTemplates]
+NewMemberChallenge=new-member-challenge.txt
+NewMemberBanNotice=new-member-ban-notice.txt
+NewMemberSuccess=new-member-success.txt
+NewMemberError=new-member-error.txt
+LeftMemberChallenge=left-member-challenge.txt
+LeftMemberBanNotice=left-member-ban-notice.txt
+LeftMemberSuccess=left-member-success.txt
+LeftMemberNotMemberNotice=left-member-not-member-notice.txt
+LeftMemberError=left-member-error.txt
+PingReply=ping-reply.txt
+StickerSetNameError=sticker-set-name-error.txt
+StickerDownloadProgress=sticker-download-progress.txt
+StickerUploadProgress=sticker-upload-progress.txt
