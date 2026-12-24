@@ -1,0 +1,29 @@
+; Copy to /etc/jing8956/telegram_bot.ini.
+; This file is optional. Omitted settings retain application defaults.
+
+[App]
+; Required settings. Replace the placeholders before enabling these entries.
+; BotToken=<your-bot-token>
+; BotWebhookAuthority=<your-webhook-authority>
+; BotWebhookSecretToken=<your-webhook-secret-token>
+
+; Optional application settings.
+; DeleteWebhookOnShutdown=false
+; NotifyAutoDeleteDelay=60
+MessageTemplateDirectory=/etc/jing8956/telegram_bot.d
+
+[MessageTemplates]
+NewMemberChallenge=new-member-challenge.txt
+NewMemberBanNotice=new-member-ban-notice.txt
+NewMemberSuccess=new-member-success.txt
+NewMemberError=new-member-error.txt
+LeftMemberChallenge=left-member-challenge.txt
+LeftMemberBanNotice=left-member-ban-notice.txt
+LeftMemberSuccess=left-member-success.txt
+LeftMemberNotMemberNotice=left-member-not-member-notice.txt
+LeftMemberError=left-member-error.txt
+StickerSetNameError=sticker-set-name-error.txt
+StickerDownloadProgress=sticker-download-progress.txt
+StickerUploadProgress=sticker-upload-progress.txt
+StickerDownloadError=sticker-download-error.txt
+StickerReplayError=sticker-replay-error.txt

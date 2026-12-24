@@ -1,6 +1,7 @@
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
+using TelegramBot.Services;
 
 namespace TelegramBot.Handlers;
 
@@ -8,11 +9,13 @@ internal class ReplayStickerFileMessageHandler : IMessageHandler
 {
     private readonly ITelegramBotClient _client;
     private readonly ILogger<ReplayStickerFileMessageHandler> _logger;
+    private readonly MessageTemplateService _templates;
 
-    public ReplayStickerFileMessageHandler(ITelegramBotClient client, ILogger<ReplayStickerFileMessageHandler> logger)
+    public ReplayStickerFileMessageHandler(ITelegramBotClient client, MessageTemplateService templates, ILogger<ReplayStickerFileMessageHandler> logger)
     {
         _client = client;
         _logger = logger;
+        _templates = templates;
     }
 
     public async ValueTask<bool> Handle(Message message)
@@ -47,7 +50,11 @@ internal class ReplayStickerFileMessageHandler : IMessageHandler
         catch (Exception e)
         {
             Log.HandlerMessageFailed(_logger, e, message.Id);
-            await _client.SendMessage(chatId, $"报错ㄌ：\"{e.Message}\"。");
+            await _client.SendMessage(chatId, _templates.Format("StickerReplayError", match => match.Value switch
+            {
+                "{{error}}" => e.Message,
+                _ => match.Value
+            }));
         }
 
         return true;

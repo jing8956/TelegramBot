@@ -16,4 +16,6 @@ internal class AppOptions
     public bool DeleteWebhookOnShutdown { get; set; }
 
     public int NotifyAutoDeleteDelay { get; set; } = 60;
+
+    public string MessageTemplateDirectory { get; set; } = "/etc/jing8956/telegram_bot.d";
 }
