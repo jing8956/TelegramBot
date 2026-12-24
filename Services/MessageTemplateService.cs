@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Hosting;
@@ -13,8 +14,7 @@ internal sealed partial class MessageTemplateService : IHostedService
 {
     private readonly record struct DefaultTemplate(string Name, string Path, string Content);
 
-    private static readonly ReadOnlyMemory<DefaultTemplate> DefaultTemplates =
-        (DefaultTemplate[])
+    private static readonly ImmutableArray<DefaultTemplate> DefaultTemplates =
         [
         new("NewMemberChallenge", "new-member-challenge.txt", """
             致新来的 [{{spoilerName}}](tg://user?id={{userId}}) ，立即回答以下问题：
@@ -62,7 +62,7 @@ internal sealed partial class MessageTemplateService : IHostedService
 
         for (var i = 0; i < DefaultTemplates.Length; i++)
         {
-            var defaults = DefaultTemplates.Span[i];
+            var defaults = DefaultTemplates[i];
             cancellationToken.ThrowIfCancellationRequested();
 
             // Environment-provided template contents take precedence over file-based templates.
