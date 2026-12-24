@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 
 namespace TelegramBot.Services;
@@ -6,7 +7,7 @@ namespace TelegramBot.Services;
 /// <summary>
 /// Loads all configured message templates once when the application starts.
 /// </summary>
-internal sealed class MessageTemplateService
+internal sealed partial class MessageTemplateService
 {
     private const string DefaultDirectory = "/etc/jing8956/telegram_bot.d";
 
@@ -95,14 +96,9 @@ internal sealed class MessageTemplateService
 
     public string Get(string name) => _templates[name];
 
-    public string Format(string name, params (string Key, string Value)[] values)
-    {
-        var content = Get(name);
-        foreach (var (key, value) in values)
-        {
-            content = content.Replace($"{{{{{key}}}}}", value, StringComparison.Ordinal);
-        }
+    public string Format(string name, MatchEvaluator evaluator) =>
+        PlaceholderRegex().Replace(Get(name), evaluator);
 
-        return content;
-    }
+    [GeneratedRegex(@"\{\{[^{}]+\}\}", RegexOptions.CultureInvariant)]
+    private static partial Regex PlaceholderRegex();
 }
