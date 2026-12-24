@@ -13,7 +13,8 @@ internal sealed partial class MessageTemplateService : IHostedService
     private readonly record struct DefaultTemplate(string Name, string Path, string Content);
 
     private static readonly ReadOnlyMemory<DefaultTemplate> DefaultTemplates =
-    [
+        new DefaultTemplate[]
+        {
         new("NewMemberChallenge", "new-member-challenge.txt", """
             致新来的 [{{spoilerName}}](tg://user?id={{userId}}) ，立即回答以下问题：
             *你游的资源上限是多少？*
@@ -41,7 +42,7 @@ internal sealed partial class MessageTemplateService : IHostedService
         new("StickerUploadProgress", "sticker-upload-progress.txt", "下载完成，上传中..."),
         new("StickerDownloadError", "sticker-download-error.txt", "报错ㄌ：\"{{error}}\"。"),
         new("StickerReplayError", "sticker-replay-error.txt", "报错ㄌ：\"{{error}}\"。")
-    ];
+        };
 
     private readonly IOptions<AppOptions> _options;
     private readonly IConfiguration _configuration;
