@@ -9,11 +9,13 @@ internal class DownloadStickerSetMessageHandler : IUpdateHandler
 {
     private readonly ITelegramBotClient _client;
     private readonly ILogger<DownloadStickerSetMessageHandler> _logger;
+    private readonly MessageTemplateService _templates;
 
-    public DownloadStickerSetMessageHandler(ITelegramBotClient client, ILogger<DownloadStickerSetMessageHandler> logger)
+    public DownloadStickerSetMessageHandler(ITelegramBotClient client, MessageTemplateService templates, ILogger<DownloadStickerSetMessageHandler> logger)
     {
         _client = client;
         _logger = logger;
+        _templates = templates;
     }
 
     private async Task DownloadStickers(StickerSet stickerSet, ZipArchive archive, IProgress<int> progress)
@@ -64,7 +66,7 @@ internal class DownloadStickerSetMessageHandler : IUpdateHandler
 
     private async Task<Message> ReportProgress(long chatId, int stickersCount, InnerProgress progress)
     {
-        static string GetProgressText(int current, int total) => $"贴纸包下载中...({current}/{total})";
+        string GetProgressText(int current, int total) => _templates.Format("StickerDownloadProgress", $"贴纸包下载中...({current}/{total})", ("current", current.ToString()), ("total", total.ToString()));
         int value = 0;
         var message = await _client.SendMessage(chatId, GetProgressText(0, stickersCount)).ConfigureAwait(false);
 
@@ -84,7 +86,7 @@ internal class DownloadStickerSetMessageHandler : IUpdateHandler
             }
         }
 
-        await _client.EditMessageText(chatId, message.MessageId, $"下载完成，上传中...").ConfigureAwait(false);
+        await _client.EditMessageText(chatId, message.MessageId, $_templates.Get("StickerUploadProgress", "下载完成，上传中...")).ConfigureAwait(false);
         return message;
     }
 
@@ -112,7 +114,7 @@ internal class DownloadStickerSetMessageHandler : IUpdateHandler
 
             if (string.IsNullOrEmpty(stickerSetName))
             {
-                await _client.SendMessage(chatId, "无法获取贴纸包的名称。");
+                await _client.SendMessage(chatId, _templates.Get("StickerSetNameError", "无法获取贴纸包的名称。"));
                 return true;
             }
 
