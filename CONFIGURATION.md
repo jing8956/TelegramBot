@@ -10,6 +10,10 @@ There are three ways to provide message templates:
 
 For each template, the precedence is **environment variable content > configured template file > built-in message**.
 
+## Fixed ping response
+
+The private-chat `ping` command always replies with the fixed text `pong`. It is not configurable and has no message template.
+
 ## Environment variables
 
 Use the `MessageTemplateContents__` prefix followed by the template name. The double underscore represents a configuration section separator in .NET.
@@ -18,7 +22,6 @@ For example:
 
 - `MessageTemplateContents__NewMemberSuccess`
 - `MessageTemplateContents__NewMemberChallenge`
-- `MessageTemplateContents__PingReply`
 
 The value is the complete message template, not a file path. Multi-line values are supported. Templates use the same placeholders and Telegram MarkdownV2 rules as file-based templates.
 
@@ -87,7 +90,6 @@ Copy `telegram_bot.ini.example` to `/etc/jing8956/telegram_bot.ini` to customize
 | `LeftMemberSuccess` | `left-member-success.txt` |
 | `LeftMemberNotMemberNotice` | `left-member-not-member-notice.txt` |
 | `LeftMemberError` | `left-member-error.txt` |
-| `PingReply` | `ping-reply.txt` |
 | `StickerSetNameError` | `sticker-set-name-error.txt` |
 | `StickerDownloadProgress` | `sticker-download-progress.txt` |
 | `StickerUploadProgress` | `sticker-upload-progress.txt` |
