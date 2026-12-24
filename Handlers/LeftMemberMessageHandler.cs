@@ -63,7 +63,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
         };
 
         var notifyText = _templates.Format("LeftMemberSuccess", ("name", name.ToString()), ("userId", from.Id.ToString()),
-            ("duration", duration.ToString(durationFormat));
+            ("duration", duration.ToString(durationFormat)));
         var notifyDelay = TimeSpan.FromSeconds(30);
         var notifyTask = _client.SendNotifyMessage(chatId, notifyText, ParseMode.MarkdownV2, answerMessage, notifyDelay);
 
@@ -145,7 +145,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
 
                     // 发送挑战消息，要求用户在一定时间内回复正确答案，否则封禁。
                     var challengeText = _templates.Format("LeftMemberChallenge", ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()),
-                        ("delay", delay.ToString());
+                        ("delay", delay.ToString()));
                     var challengeMessage = await _client.SendMessage(
                         chatId, challengeText, parseMode: ParseMode.MarkdownV2,
                         replyParameters: message).ConfigureAwait(false);
