@@ -43,8 +43,12 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         var banTask = _client.BanChatMemberDefault(chatId, from.Id);
 
         var spoilerName = from.GetSpoilerName();
-        var notifyText = _templates.Format("NewMemberBanNotice",
-            ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()));
+        var notifyText = _templates.Format("NewMemberBanNotice", match => match.Value switch
+        {
+            "{{spoilerName}}" => spoilerName.ToString(),
+            "{{userId}}" => from.Id.ToString(),
+            _ => match.Value
+        });
         var notifyTask = _client.SendNotifyMessage(chatId, notifyText, ParseMode.MarkdownV2);
 
         _cacheService.DeleteCache(chatId, userId);
@@ -70,9 +74,13 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         };
 
 
-        var notifyText = _templates.Format("NewMemberSuccess",
-            ("name", name.ToString()), ("userId", from.Id.ToString()),
-            ("duration", duration.ToString(durationFormat)));
+        var notifyText = _templates.Format("NewMemberSuccess", match => match.Value switch
+        {
+            "{{name}}" => name.ToString(),
+            "{{userId}}" => from.Id.ToString(),
+            "{{duration}}" => duration.ToString(durationFormat),
+            _ => match.Value
+        });
         var notifyDelay = TimeSpan.FromSeconds(30);
         await _client.SendNotifyMessage(chat.Id, notifyText,
             ParseMode.MarkdownV2, delay: notifyDelay).ConfigureAwait(false);
@@ -108,8 +116,13 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
             const int delay = 3;
             var spoilerName = from.GetSpoilerName();
 
-            var challengeText = _templates.Format("NewMemberChallenge", ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()),
-                ("delay", delay.ToString()));
+            var challengeText = _templates.Format("NewMemberChallenge", match => match.Value switch
+            {
+                "{{spoilerName}}" => spoilerName.ToString(),
+                "{{userId}}" => from.Id.ToString(),
+                "{{delay}}" => delay.ToString(),
+                _ => match.Value
+            });
             var challengeMessage = await _client.SendMessage(chat, challengeText, parseMode: ParseMode.MarkdownV2);
 
             var startingTimestamp = _timeProvider.GetTimestamp();
@@ -144,7 +157,11 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         catch (Exception e)
         {
             Log.HandlerUpdateFailed(_logger, e, update.Id);
-            await _client.SendMessage(chat, _templates.Format("NewMemberError", ("error", e.Message)));
+            await _client.SendMessage(chat, _templates.Format("NewMemberError", match => match.Value switch
+            {
+                "{{error}}" => e.Message,
+                _ => match.Value
+            }));
         }
 
         return true;
