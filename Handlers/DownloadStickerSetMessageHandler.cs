@@ -67,7 +67,12 @@ internal class DownloadStickerSetMessageHandler : IUpdateHandler
 
     private async Task<Message> ReportProgress(long chatId, int stickersCount, InnerProgress progress)
     {
-        string GetProgressText(int current, int total) => _templates.Format("StickerDownloadProgress", ("current", current.ToString()), ("total", total.ToString()));
+        string GetProgressText(int current, int total) => _templates.Format("StickerDownloadProgress", match => match.Value switch
+        {
+            "{{current}}" => current.ToString(),
+            "{{total}}" => total.ToString(),
+            _ => match.Value
+        });
         int value = 0;
         var message = await _client.SendMessage(chatId, GetProgressText(0, stickersCount)).ConfigureAwait(false);
 
@@ -148,7 +153,11 @@ internal class DownloadStickerSetMessageHandler : IUpdateHandler
         catch (Exception e)
         {
             Log.HandlerUpdateFailed(_logger, e, update.Id);
-            await _client.SendMessage(chatId, _templates.Format("StickerDownloadError", ("error", e.Message)));
+            await _client.SendMessage(chatId, _templates.Format("StickerDownloadError", match => match.Value switch
+            {
+                "{{error}}" => e.Message,
+                _ => match.Value
+            }));
         }
         return true;
     }
