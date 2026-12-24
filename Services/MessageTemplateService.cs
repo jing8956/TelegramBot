@@ -57,7 +57,7 @@ internal sealed partial class MessageTemplateService : IHostedService
     async Task IHostedService.StartAsync(CancellationToken cancellationToken)
     {
         var directory = _options.Value.MessageTemplateDirectory;
-        var templates = new Dictionary<string, string>(DefaultTemplates.Length, StringComparer.Ordinal);
+        var templates = new List<KeyValuePair<string, string>>(DefaultTemplates.Length);
 
         for (var i = 0; i < DefaultTemplates.Length; i++)
         {
@@ -68,7 +68,7 @@ internal sealed partial class MessageTemplateService : IHostedService
             var configuredContent = _configuration[$"MessageTemplateContents:{defaults.Name}"];
             if (configuredContent is not null)
             {
-                templates.Add(defaults.Name, configuredContent);
+                templates.Add(new(defaults.Name, configuredContent));
                 continue;
             }
 
@@ -81,12 +81,12 @@ internal sealed partial class MessageTemplateService : IHostedService
                 ? await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false)
                 : defaults.Content;
 
-            templates.Add(defaults.Name, content);
+            templates.Add(new(defaults.Name, content));
         }
 
         _templates = FrozenDictionary.Create<string, string>(
             StringComparer.Ordinal,
-            [.. templates]);
+            templates);
     }
 
     Task IHostedService.StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
