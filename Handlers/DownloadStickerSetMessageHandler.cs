@@ -148,7 +148,7 @@ internal class DownloadStickerSetMessageHandler : IUpdateHandler
         catch (Exception e)
         {
             Log.HandlerUpdateFailed(_logger, e, update.Id);
-            await _client.SendMessage(chatId, _templates.Format("StickerDownloadError", $"报错ㄌ：\\"{e.Message}\\"。", ("error", e.Message)));
+            await _client.SendMessage(chatId, _templates.Format("StickerDownloadError", $"报错ㄌ：\"{e.Message}\"。", ("error", e.Message)));
         }
         return true;
     }
