@@ -50,7 +50,11 @@ internal class ReplayStickerFileMessageHandler : IMessageHandler
         catch (Exception e)
         {
             Log.HandlerMessageFailed(_logger, e, message.Id);
-            await _client.SendMessage(chatId, _templates.Format("StickerReplayError", ("error", e.Message)));
+            await _client.SendMessage(chatId, _templates.Format("StickerReplayError", match => match.Value switch
+            {
+                "{{error}}" => e.Message,
+                _ => match.Value
+            }));
         }
 
         return true;
