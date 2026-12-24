@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -86,7 +87,7 @@ internal sealed partial class MessageTemplateService : IHostedService
 
         _templates = FrozenDictionary.Create<string, string>(
             StringComparer.Ordinal,
-            templates);
+            CollectionsMarshal.AsSpan(templates));
     }
 
     Task IHostedService.StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
