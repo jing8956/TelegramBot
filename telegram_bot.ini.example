@@ -1,7 +1,7 @@
 ; Copy to /etc/jing8956/telegram_bot.ini.
 ; This file is optional. Omitted settings retain application defaults.
 
-[Paths]
+[App]
 MessageTemplateDirectory=/etc/jing8956/telegram_bot.d
 
 [MessageTemplates]
