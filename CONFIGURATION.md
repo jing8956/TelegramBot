@@ -30,9 +30,9 @@ services:
     image: jing8956/telegrambot:latest
     environment:
       MessageTemplateContents__NewMemberSuccess: |
-        🎉 欢迎 {{name}} 加入群组！
+        🎉 欢迎 [{{name}}](tg://user?id={{userId}}) 加入群组！
       MessageTemplateContents__NewMemberChallenge: |
-        👋 欢迎 {{name}}！
+        👋 欢迎 [{{spoilerName}}](tg://user?id={{userId}})！
         请完成验证。
 ```
 
