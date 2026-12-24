@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Microsoft.Extensions.Options;
 
 namespace TelegramBot.Services;
 
@@ -64,9 +65,9 @@ internal sealed class MessageTemplateService
 
     private readonly FrozenDictionary<string, string> _templates;
 
-    public MessageTemplateService(IConfiguration configuration)
+    public MessageTemplateService(IOptions<AppOptions> options, IConfiguration configuration)
     {
-        var directory = configuration["Paths:MessageTemplateDirectory"] ?? DefaultDirectory;
+        var directory = options.Value.MessageTemplateDirectory ?? DefaultDirectory;
         var templates = new Dictionary<string, string>(DefaultPaths.Count, StringComparer.Ordinal);
 
         foreach (var (name, defaultPath) in DefaultPaths)
