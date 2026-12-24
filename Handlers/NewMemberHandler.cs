@@ -192,7 +192,11 @@ internal partial class NewMemberHandler : IUpdateHandler, IMessageHandler
         catch (Exception e)
         {
             Log.HandlerMessageFailed(_logger, e, message.Id);
-            await _client.SendMessage(chat, _templates.Format("NewMemberError", ("error", e.Message)));
+            await _client.SendMessage(chat, _templates.Format("NewMemberError", match => match.Value switch
+            {
+                "{{error}}" => e.Message,
+                _ => match.Value
+            }));
         }
 
         return false;
