@@ -62,11 +62,8 @@ internal class LeftMemberMessageHandler : IMessageHandler
             _ => @"s\\\.ff\ \秒"
         };
 
-        var notifyText = _templates.Format("LeftMemberSuccess", $"""
-            恭喜 [{name}](tg://user?id={from.Id}) 验证通过，用时 {duration.ToString(durationFormat)}。
-            ※有效期 12 小时。建议加入频道聊天群，方便聊天吹水。
-            """, ("name", name.ToString()), ("userId", from.Id.ToString()),
-            ("duration", duration.ToString(durationFormat)));
+        var notifyText = _templates.Format("LeftMemberSuccess", ("name", name.ToString()), ("userId", from.Id.ToString()),
+            ("duration", duration.ToString(durationFormat));
         var notifyDelay = TimeSpan.FromSeconds(30);
         var notifyTask = _client.SendNotifyMessage(chatId, notifyText, ParseMode.MarkdownV2, answerMessage, notifyDelay);
 
@@ -130,7 +127,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
 
                 var banTask = BanMember(chatId, fromUserId);
                 var deleteTask = _client.DeleteMessage(chatId, message.Id);
-                var notifyTask = _client.SendNotifyMessage(chatId, _templates.Get("LeftMemberNotMemberNotice", "已删除一条非成员消息。"));
+                var notifyTask = _client.SendNotifyMessage(chatId, _templates.Get("LeftMemberNotMemberNotice"));
 
                 await Task.WhenAll(banTask, deleteTask, notifyTask).ConfigureAwait(false);
             }
@@ -147,12 +144,8 @@ internal class LeftMemberMessageHandler : IMessageHandler
                     var spoilerName = from.GetSpoilerName();
 
                     // 发送挑战消息，要求用户在一定时间内回复正确答案，否则封禁。
-                    var challengeText = _templates.Format("LeftMemberChallenge", $"""
-                        致游客 [{spoilerName}](tg://user?id={from.Id}) ，立即回答以下问题：
-                        *任意你游初始舰。*
-                        如果未能在 __{delay}__ 秒内回复正确答案，您会被送去见田中之母。
-                        """, ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()),
-                        ("delay", delay.ToString()));
+                    var challengeText = _templates.Format("LeftMemberChallenge", ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()),
+                        ("delay", delay.ToString());
                     var challengeMessage = await _client.SendMessage(
                         chatId, challengeText, parseMode: ParseMode.MarkdownV2,
                         replyParameters: message).ConfigureAwait(false);
@@ -184,9 +177,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
                         var banTask = BanMember(chatId, fromUserId);
                         var deleteMessageTask = _client.DeleteMessageIfExists(chatId, message.Id);
 
-                        var notifyText = _templates.Format("LeftMemberBanNotice", $"""
-                            已将 [{spoilerName}](tg://user?id={from.Id}) 送往田中母星。
-                            """, ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()));
+                        var notifyText = _templates.Format("LeftMemberBanNotice", ("spoilerName", spoilerName.ToString()), ("userId", from.Id.ToString()));
                         var notifyTask = _client.SendNotifyMessage(chatId, notifyText, ParseMode.MarkdownV2);
 
                         await Task.WhenAll(banTask, deleteMessageTask, notifyTask).ConfigureAwait(false);
@@ -212,7 +203,7 @@ internal class LeftMemberMessageHandler : IMessageHandler
         catch (Exception e)
         {
             Log.HandlerMessageFailed(_logger, e, message.Id);
-            await _client.SendMessage(chatId, _templates.Format("LeftMemberError", $"报错ㄌ：\"{e.Message}\"。", ("error", e.Message)));
+            await _client.SendMessage(chatId, _templates.Format("LeftMemberError", ("error", e.Message)));
         }
 
         return true;
